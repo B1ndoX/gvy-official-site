@@ -1,12 +1,20 @@
 # 开发与发布日志
 
-## 2026-11-29 · 共享榜写入 403 修复（候选，未部署）
+## 2026-11-29 · 共享榜写入 502 修复（请求体形态，候选）
+
+- 403 修复部署后（PR #42 / 52d987e），`POST /api/flight-leaderboard` 变为 `502 FUNCTION_INVOCATION_FAILED: request.body.getReader is not a function`，`GET` 仍 200 空榜：来源关卡已通，暴露出被 403 长期遮住的第二个缺陷。
+- 原因：`readBody()` 假定 `request.body` 是 WHATWG ReadableStream，且 `request.body.getReader()` 写在 `try` 之外；该运行时给的不是这种流，取 reader 直接抛错并冒泡成 502，而不是 400。
+- 修复：读取兼容多形态——`request.text()` 优先，其后 string、Uint8Array/Buffer、WHATWG 流、Node async-iterable；全部逻辑放入 `try`，未知形态返回 400 并记录 hasText/body/reader/iterator，不会再崩成 502。`Content-Length` 超限先拒 413，流式读取仍按 1KB 封顶。
+- 回归：新增“非 WHATWG 流可解析（Buffer / Node stream / string）”“未知形态 400 不崩”“各形态超限 413”三组；该文件 12 项、站点 246 项、68 个 JS 通过；构建与 dist 审计不变（570 文件 / 324 引用）。
+- 待验证：合并部署后 `POST {}` 应为 `400 {"error":"invalid score"}`。
+
+## 2026-11-29 · 共享榜写入 403 修复（已合并 52d987e）
 
 - 现象：线上 `POST /api/flight-leaderboard` 恒为 `403 {"error":"origin"}`，`GET` 正常返回空榜，任何成绩都进不去。因此弹窗能打开、空数组 `[]` 仍让「提交共享榜」可点，玩家只看到“暂时无法提交”。榜单为空不是并发或限流，而是 100% 拒绝写入。
 - 原因：来源校验把浏览器 `Origin` 与 `new URL(request.url).origin` 做全等比较，而 EdgeOne Cloud Function 运行时收到的 `request.url` 已被网关重建为内部地址，比较永不成立。此前只验过云端 GET（“读取空榜通过”），单测里 `request.url` 写死公有域，e2e 又整体 mock 了接口，三条路径都绕开了该分支。
 - 修复：改由 `Sec-Fetch-Site` 优先判定，`https://www.gvyvoyagers.vip` 与 `https://gvyvoyagers.vip` 白名单兜底；两个浏览器头都不存在时放行，硬拒绝只有 `cross-site` 与 `null` 等不透明源（`none`/无头属非页面发起，放行以免内嵌浏览器被误伤），校验仍在读体与写库之前。来源校验只作 CSRF 纵深防护，成绩为玩家申报，真正边界是字段/长度/出击 ID 校验。
 - 回归：新增“网关改写 URL 的同源提交”“Fetch Metadata 跨站 / 不透明源 / 无页面发起”“旧浏览器白名单（apex 放行、http 与相似域名拒绝）”“代理剥离浏览器头”四类形态；该文件 9 项通过，站点 243 项通过，68 个 JS 通过语法检查。未改游戏运行包、manifest、dist 或静态构建，未部署。
-- 待办：走原 PR/必需 CI 合并后部署，再按 OPERATIONS 做一次真实 POST 冒烟（合法成绩落盘后在控制台删除该测试对象），不能只核 GET。
+- 发布：PR #42 必需检查通过（含 21 分 43 秒浏览器套件），普通合并为 52d987e 并自动部署；`GET` 仍 200，`POST` 从 403 变为 502，暴露下一节记录的请求体缺陷。
 
 ## 2026-11-29 · 像素飞行与共享排行发布候选
 

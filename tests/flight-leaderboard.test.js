@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { Readable } from "node:stream";
 import { handleFlightLeaderboard } from "../cloud-functions/api/flight-leaderboard.js";
 
 const url = "https://www.gvyvoyagers.vip/api/flight-leaderboard";
@@ -142,4 +143,42 @@ test("a proxy that strips browser headers does not take submissions down", async
   assert.equal(res.status, 200);
   assert.deepEqual((await res.json()).scores, [score]);
   assert.equal(kv.storage.size, 1);
+});
+
+function bareRequest({ headers = {}, body } = {}) {
+  return { method: "POST", url, headers: new Headers(headers), body };
+}
+
+test("a runtime body that is not a WHATWG stream still parses", async () => {
+  const kv = mockStorage();
+  const score = sortie(1, 7);
+  const payload = JSON.stringify(score);
+  const headers = { Origin: origin, "Content-Type": "application/json" };
+  const shapes = {
+    buffer: Buffer.from(payload),
+    "node stream": Readable.from([Buffer.from(payload)]),
+    string: payload,
+  };
+  for (const [shape, body] of Object.entries(shapes)) {
+    const res = await handleFlightLeaderboard(bareRequest({ headers, body }), kv);
+    assert.equal(res.status, 200, shape);
+    assert.deepEqual((await res.json()).scores, [score], shape);
+  }
+  assert.equal(kv.storage.size, 1);
+});
+
+test("an unknown body shape answers 400 instead of crashing", async () => {
+  const kv = mockStorage();
+  const headers = { Origin: origin, "Content-Type": "application/json" };
+  assert.equal((await handleFlightLeaderboard(bareRequest({ headers, body: {} }), kv)).status, 400);
+  assert.equal((await handleFlightLeaderboard(bareRequest({ headers }), kv)).status, 400);
+  assert.equal(kv.storage.size, 0);
+});
+
+test("oversized bodies are refused on every shape", async () => {
+  const kv = mockStorage();
+  const headers = { Origin: origin, "Content-Type": "application/json" };
+  assert.equal((await handleFlightLeaderboard(bareRequest({ headers, body: Buffer.alloc(4096, 0x20) }), kv)).status, 413);
+  assert.equal((await handleFlightLeaderboard(bareRequest({ headers, body: Readable.from([Buffer.alloc(4096, 0x20)]) }), kv)).status, 413);
+  assert.equal(kv.storage.size, 0);
 });
