@@ -48,7 +48,7 @@
     "src/assets/sounds/wind.mp3": "d5ffa55afa02117246c7b2e4dbd727ffd92ca0c1dbd3c9367fe4d930c236c27c",
     "src/components/FlightLeaderboard.jsx": "c6526bc0a914d9f23e1a8f45e84f65285ebe7d63deb876ea61f38fb0dd646abb",
     "src/components/GameSettings.jsx": "ff48d7d88411ca889cb2755fede97befa9d4b63625d13abe3d7e70c6e0b75aec",
-    "src/components/TouchControls.jsx": "9d395f36a56ba044aa52627a8dacf8edead8c324f47f595299bae0a9e5e0ac31",
+    "src/components/TouchControls.jsx": "bd6aebb02442d78b080dadaeb8eac62d0c543ca4d215939ee85f5abe3cd52ffe",
     "src/components/game-settings.css": "b1a48f62ad9d55f3563fec94a8e732c80751b40ea40a7bd4b0d543b1dd33ecd8",
     "src/game.css": "db91891c8c7278a09dfa9f9d127b3b38caaa5c8913d620aac24e5d5393949ab2",
     "src/input/keybindings.js": "6d5ab68e0408820645ddbba86f0535612ec48f36e38f0b45a495fa37fad1f034",
@@ -82,8 +82,8 @@
     "assets/flight-cannon-Ch3NVig4.mp3": "ccb0b07246299b0231c0b452ee5c357a127c7890e94149c401aca1e4fd3bd089",
     "assets/flight-cannon-tail-BREgTpy5.mp3": "96eb5ef4990bf8f64523bab70d94a20650a26fdc070f481df2be7fdafb617a48",
     "assets/hit-Sum4eSZx.mp3": "2a53e2b02da6a8326fcfafa074bc87ec7190ff4afa138e57a0fa6270c7ca13fc",
-    "assets/index-C62dII8U.js": "b91bbcbb24906c187571a96d2801884d96b9a906bfee03d9208f6e0192edb7d8",
     "assets/index-WkjnB14v.css": "a0833e2ec8bf487d28554515f8a673505f8d9f752f24ac504b8f87b565d8e882",
+    "assets/index-x7LzaB0K.js": "b1e660c7d2c3dbac78bda62e701365aed3126ca612d71c85e97103a9a91b0009",
     "assets/kenney-boost-DE3YF7pu.mp3": "339c45efd8a171b570480c1abffb8fd7bb817484f1f939fa7438dafc52088d99",
     "assets/kenney-eject-DCbfZ_RO.mp3": "9b2df763a5d6bf9149a35e0e162e8397a7d891f78dbfabea530a3e675c4e908f",
     "assets/kenney-manual-thrust-V5OSoPYc.mp3": "766bf0d595cdbee0c4349a2970e3d61b334d0a54338bf23a4c565119dfdf8604",
@@ -106,6 +106,6 @@
     "assets/swish-D5qGQM0D.mp3": "8889df96457a810c6f7e105a1f98abe50a31730041bdc53c4e77acbff1b6191b",
     "assets/wake-CMCHoocs.mp3": "8f353dda184e48230f3c666f23515f259888723d1e63a8aead9a8d7248fd7f6c",
     "assets/wind-BxcWjIK9.mp3": "d5ffa55afa02117246c7b2e4dbd727ffd92ca0c1dbd3c9367fe4d930c236c27c",
-    "index.html": "6795d9e52e567367e382b4e712f86221bea18a1abf6eecdb4ecc580e3d03c178"
+    "index.html": "0a12c37f3bc3e4d1023f9a6bb33511c4e56ea27f736f0714ec5aef3d5c1d53cb"
   }
 }

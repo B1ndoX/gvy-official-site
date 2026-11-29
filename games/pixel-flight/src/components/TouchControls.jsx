@@ -51,22 +51,27 @@ export default function TouchControls({ disabled, armed, ammo, boosting, shootin
     onClick: e => { if (e.detail === 0 && !disabled) action() },
   })
 
-  const clamp = (value, size) => Math.max(-size * .45, Math.min(size * .45, value))
   const beginDrag = (id, e) => {
     if (!editing) return
     e.stopPropagation(); e.preventDefault()
-    drag.current = { id, startX: e.clientX, startY: e.clientY, base: offsets[id] || [0, 0] }
-    e.currentTarget.setPointerCapture?.(e.pointerId)
+    const el = e.currentTarget
+    drag.current = { id, el, startX: e.clientX, startY: e.clientY, base: offsets[id] || [0, 0], rect: el.getBoundingClientRect() }
+    el.setPointerCapture?.(e.pointerId)
   }
   const moveDrag = e => {
     const current = drag.current
     if (!current) return
     e.stopPropagation()
-    const box = e.currentTarget.closest('.flight-touch-console')?.getBoundingClientRect()
-    const limitX = box ? box.width * .5 : 160
-    const limitY = box ? box.height * .6 : 80
-    const x = Math.max(-limitX, Math.min(limitX, current.base[0] + e.clientX - current.startX))
-    const y = Math.max(-limitY, Math.min(limitY, current.base[1] + e.clientY - current.startY))
+    const shell = current.el.closest('.flight-shell')?.getBoundingClientRect()
+    if (!shell) return
+    // Keep the button inside the play area, but let it travel the whole screen.
+    const margin = 6
+    const left = current.rect.left - current.base[0]
+    const right = current.rect.right - current.base[0]
+    const top = current.rect.top - current.base[1]
+    const bottom = current.rect.bottom - current.base[1]
+    const x = Math.max(shell.left + margin - left, Math.min(shell.right - margin - right, current.base[0] + e.clientX - current.startX))
+    const y = Math.max(shell.top + margin - top, Math.min(shell.bottom - margin - bottom, current.base[1] + e.clientY - current.startY))
     setOffsets(all => ({ ...all, [current.id]: [Math.round(x), Math.round(y)] }))
   }
   const endDrag = e => { if (drag.current) e.stopPropagation(); drag.current = null }
