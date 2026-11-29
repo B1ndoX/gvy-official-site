@@ -63,7 +63,7 @@ const SHOTS = {
   canopy: [[canopyUrl], 0.4],
   kick: [[kickUrl], 0.42],
   swish: [[swishUrl], 0.22],
-  missile: [[missileUrl], 0.42],
+  missile: [[missileUrl], 0.30],
   blast: [[blastUrl], 0.38],
   kill: [[explosionUrl], 0.34], // an enemy shot down
   guntail: [[guntailUrl], 0.4], // the cannon's last rounds and their echo, as the trigger is let go
@@ -71,7 +71,7 @@ const SHOTS = {
   cloud: [[cloudUrl], 0.32], // into a cloud
   empty: [[emptyUrl], 0.35], // the cannon run dry, or a trigger pulled with nothing left to fire
   reload: [[reloadUrl], 0.45], // … and loaded again
-  foeMissile: [[missileUrl], 0.23], // the enemy fires one
+  foeMissile: [[missileUrl], 0.17], // the enemy fires one
   evade: [[rollUrl], 0.36], // … and it is thrown off
   slowmo: [[slowmoUrl], 0.29], // … and time slows as it goes by
   // the radio, kept low: the pilot of the jet coming in, then a word once he is aboard
