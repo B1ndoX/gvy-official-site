@@ -1,12 +1,13 @@
 # 开发与发布日志
 
-## 2026-11-30 · 原音效核对：Forge 资产与本地逐字节一致（本地候选，未部署）
+## 2026-11-30 · 全部回到原音 + 保留音色去噪 + 默认混音调整（本地试玩，未部署）
 
-- 用 REA 浏览器场景抓取 Forge 分享页 `frag_1eb8944c-…`，记录它加载的 30 个 `/assets/sounds/*.mp3` 及每个文件的 `?v=` 哈希；GitHub `AryanRajMaurya/fighter-fly` 仓库没有音频文件，声音只来自 Forge。
-- 比对结果：**29/30 与本地同名文件 SHA-256 完全相同**，唯一不同的是此前我们主动归一化过的 `blast.mp3`。因此此前的素材抓取没有失真，本地旧素材就是原作原音。
-- 爆炸与落水不再替换：`sound.ts` 恢复 `explosion.mp3` / `splash.mp3` 与原增益（0.32 / 0.34），删除上一版两个替代文件；推进保留用户确认的 `flight-thrust-rocket.mp3`。
-- Forge 只提供 112 kbps 立体声 MP3，没有更高码率母带；若沙沙声仍在，只能靠 EQ/去噪处理，而不是换素材。
-- 250 项站点检查与构建通过。未部署。
+- 用 REA 抓取 Forge 分享页并比对：30 个原音里 29 个与仓库文件 SHA-256 完全相同（唯一差异是我们此前归一化过的 blast）。GitHub 的 fighter-fly 仓库没有音频。结论：此前抓取没有失真，旧素材就是原作原音。
+- 因此全部回到原音：推进从 `flight-thrust-rocket.mp3` 回退到 `kenney-manual-thrust.mp3`，`blast.mp3` 也恢复 Forge 原件；替代素材全部删除。
+- 保留音色的去噪（只动高频，不动包络）：`wake` / `kenney-rescue-canopy` / `empty` 低通 6 kHz；`kenney-roll` / `flight-roll` / `seat` 低通 8 kHz；`hit` / `reload` / `eject` / `missile` / `flight-cannon-tail` 8 kHz 高架 -3 dB；`splash` 7 kHz 高架 -4 dB。实测 `wake` 频谱重心 8038 → 5801 Hz，`splash` 2830 → 2632 Hz，其余音色基本不变。
+- 默认混音：音效音量 0.6 → **0.45**，配乐 0.36 → **0.45**，让背景音乐更清楚。
+- 本地试玩：`http://127.0.0.1:8112/?open=games#fleet-games`，同 Wi-Fi 手机用 `http://192.168.11.116:8112/...`。
+- 250 项站点检查、构建与 570 文件产物审计通过。**未部署**。
 
 ## 2026-11-30 · 持续沙沙杂音调查（未改音效，未部署）
 
