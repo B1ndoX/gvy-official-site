@@ -18,7 +18,7 @@ function initialVirtualPrefs() {
 }
 const ORIGINAL = { ...story.values }
 // User preferences override the original sound, axis and virtual-controls defaults.
-const DEFAULT_VALUES = { ...ORIGINAL, volume: 0.2, effectsVolume: 0.6, invertY: false, touchControls: 'off', music: true, musicVolume: 0.36 }
+const DEFAULT_VALUES = { ...ORIGINAL, volume: 0.5, effectsVolume: 0.38, invertY: false, touchControls: 'off', music: true, musicVolume: 0.3 }
 const MIX_CONTROLS = [
   { prop: 'effectsVolume', label: '音效音量', control: 'slider', min: 0, max: 1, step: 0.01 },
   { prop: 'music', label: '战斗配乐', control: 'switch' },
@@ -132,6 +132,17 @@ export default function App() {
   const [session, setSession] = useState(0)
   const [fullscreen, setFullscreen] = useState(false)
   const [notice, setNotice] = useState('')
+  // Phones held sideways lose most of the screen to the toolbar and the view hint,
+  // so those hide by default and a small button in the corner brings them back.
+  const [touchLandscape, setTouchLandscape] = useState(false)
+  const [hudOpen, setHudOpen] = useState(false)
+  useEffect(() => {
+    const mq = matchMedia('(pointer: coarse) and (orientation: landscape)')
+    const update = () => setTouchLandscape(mq.matches)
+    update()
+    mq.addEventListener('change', update)
+    return () => mq.removeEventListener('change', update)
+  }, [])
   const ranked = RANKED_RULES.every(key => values[key] === DEFAULT_VALUES[key])
   const stopped = paused || settingsOpen || leaderboardOpen
   const rootRef = useRef(null)
@@ -240,11 +251,13 @@ export default function App() {
       else setNotice('此浏览器暂不支持全屏，可横屏获得更大的视野。')
     } catch { setNotice('未能进入全屏，可以继续在当前窗口游玩。') }
   }
-  return <main className="flight-shell" ref={rootRef} data-virtual-keys={virtualOn ? 'true' : 'false'}>
+  const hudHidden = touchLandscape && !hudOpen
+  return <main className="flight-shell" ref={rootRef} data-virtual-keys={virtualOn ? 'true' : 'false'} data-hud={touchLandscape ? (hudHidden ? 'hidden' : 'shown') : undefined}>
+    {touchLandscape && <button type="button" className="flight-hud-toggle" aria-label={hudOpen ? '隐藏界面按钮' : '显示界面按钮'} aria-expanded={hudOpen} aria-controls="flight-toolbar" onClick={() => setHudOpen(open => !open)}><Icon name={hudOpen ? 'close' : 'settings'} /></button>}
     <div className="flight-stage" ref={stageRef} data-paused={String(stopped)}>
       <FighterJetEject key={session} {...visibleValues} bindings={bindings} paused={stopped} ranked={ranked} onSortieScore={saveScore} onSortieEnd={showSortie} />
     </div>
-    <nav className="flight-toolbar" aria-label="飞行游戏工具">
+    <nav className="flight-toolbar" id="flight-toolbar" aria-label="飞行游戏工具">
       <button ref={settingsButtonRef} type="button" aria-label="设置" title="设置" aria-expanded={settingsOpen} aria-controls="flight-settings" className={settingsOpen ? 'is-active' : ''} {...pressAction(() => setSettingsOpen(open => !open))}><Icon name="settings" /><span>设置</span></button>
       <button type="button" aria-label={paused ? '继续' : '暂停'} aria-pressed={paused} title={`暂停 / 继续（${key('pause')}）`} {...pressAction(() => setPaused(current => !current))}><Icon name={paused ? 'play' : 'pause'} /><span>{paused ? '继续' : '暂停'}</span></button>
       <button type="button" aria-label="重开" title="重新开始" onClick={restart}><Icon name="restart" /><span>重开</span></button>

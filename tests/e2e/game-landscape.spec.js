@@ -44,7 +44,13 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 
 
       // Parent rotation must not swap the child's input axes. Check real input,
       // rather than dispatching a fabricated child-document pointer event.
+      // Phone landscape keeps the view clear: the toolbar waits behind the corner button.
+      await expect(game.locator('.flight-toolbar')).toBeHidden();
+      await game.getByRole('button', { name: '显示界面按钮', exact: true }).click();
+      await expect(game.locator('.flight-toolbar')).toBeVisible();
       if (viewport.width > 600) await game.getByRole('button', { name: '虚拟按键', exact: true }).click();
+      await game.getByRole('button', { name: '隐藏界面按钮', exact: true }).click();
+      await expect(game.locator('.flight-toolbar')).toBeHidden();
       const right = game.getByRole('button', { name: '方向右', exact: true });
       const button = await right.boundingBox();
       const x = button.x + button.width / 2, y = button.y + button.height / 2;
@@ -60,9 +66,13 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 
         await page.mouse.up();
       }
       await expect(right).toHaveAttribute('aria-pressed', 'false');
+      await game.getByRole('button', { name: '显示界面按钮', exact: true }).click();
+      await expect(game.locator('.flight-toolbar')).toBeVisible();
       await game.getByRole('button', { name: '设置', exact: true }).click();
       await expect(game.getByRole('button', { name: '返回游戏', exact: true })).toBeVisible();
       await game.getByRole('button', { name: '返回游戏', exact: true }).click();
+      await game.getByRole('button', { name: '隐藏界面按钮', exact: true }).click();
+      await expect(game.locator('.flight-toolbar')).toBeHidden();
 
       await page.setViewportSize({ width: viewport.height, height: viewport.width });
       await expect(page.locator(dialogSelector)).toHaveAttribute('data-landscape-rotated', 'false');

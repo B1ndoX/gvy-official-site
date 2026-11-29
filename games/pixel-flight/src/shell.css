@@ -219,3 +219,16 @@ button { -webkit-tap-highlight-color: transparent; }
 .flight-touch-system button { min-width:48px; height:26px; padding:4px 8px; border:1.5px solid #a5d9f3ba; border-radius:16px; background:#102738d4; font-size:10px; line-height:1; }
 @media(max-width:350px) { .flight-dpad { left:10px; width:96px; height:96px; } .flight-dpad button { padding:7px; } .flight-dpad button svg { width:17px; height:17px; } .flight-touch-actions { right:10px; width:106px; height:135px; } .flight-face { width:50px; height:50px; } .flight-touch-system { gap:6px; } .flight-touch-system button { min-width:35px; padding:4px; font-size:9px; } }
 @media(max-height:480px) { .flight-touch-console { height:142px; } .flight-dpad { width:108px; height:108px; } .flight-touch-actions { height:134px; } }
+
+/* Phone landscape: keep the view clear, reveal the toolbar from the corner button. */
+.flight-hud-toggle { position:absolute; z-index:72; top:max(10px,env(safe-area-inset-top)); left:max(10px,env(safe-area-inset-left)); width:40px; height:40px; padding:0; display:grid; place-items:center; border:1px solid #a5d9f399; border-radius:8px; background:#0b2033cc; color:#eaf6ff; cursor:pointer; touch-action:manipulation; }
+.flight-hud-toggle:hover { border-color:var(--flight-accent,#a5d9f3); }
+.flight-hud-toggle svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+.flight-shell[data-hud="hidden"] .flight-toolbar,
+.flight-shell[data-hud="hidden"] .flight-view-feature { display:none; }
+
+/* There is no F key on a phone: the touch controls already switch the view. */
+@media (pointer: coarse) { .flight-view-feature { display: none; } }
+
+/* Leave the corner button its own space so it can always close the toolbar again. */
+.flight-shell[data-hud] .flight-toolbar { left: calc(max(12px, env(safe-area-inset-left)) + 52px); }

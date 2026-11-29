@@ -1,0 +1,45 @@
+{
+  "date": "2026-11-30",
+  "status": "all originals restored; 12 files denoised in the high band; local preview only",
+  "replacement": "none — flight-thrust-rocket.mp3 reverted to kenney-manual-thrust.mp3, blast.mp3 restored from the Forge master",
+  "denoise": [
+    {
+      "files": [
+        "wake.mp3",
+        "kenney-rescue-canopy.mp3",
+        "empty.mp3"
+      ],
+      "filter": "lowpass 6000"
+    },
+    {
+      "files": [
+        "kenney-roll.mp3",
+        "flight-roll.mp3",
+        "seat.mp3"
+      ],
+      "filter": "lowpass 8000"
+    },
+    {
+      "files": [
+        "hit.mp3",
+        "reload.mp3",
+        "eject.mp3",
+        "missile.mp3",
+        "flight-cannon-tail.mp3"
+      ],
+      "filter": "highshelf -3 dB at 8000"
+    },
+    {
+      "files": [
+        "splash.mp3"
+      ],
+      "filter": "highshelf -4 dB at 7000"
+    }
+  ],
+  "defaults": {
+    "effectsVolume": 0.45,
+    "musicVolume": 0.45,
+    "volume": 0.2
+  },
+  "evidence": "Previews/gvy-flight-noise-audit-20261130/forge-verify/"
+}
