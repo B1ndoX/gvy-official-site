@@ -205,20 +205,20 @@ button { -webkit-tap-highlight-color: transparent; }
 .flight-dpad-down { left:33.333%; bottom:0; }
 .flight-dpad-down svg { rotate:180deg; }
 .flight-dpad-center { pointer-events:none; position:absolute; left:39%; top:39%; width:22%; height:22%; border-radius:50%; background:#203c50; box-shadow:inset 0 1px 5px #03101e80; }
-.flight-touch-actions { pointer-events:none; position:absolute; right:max(12px,env(safe-area-inset-right)); bottom:12px; width:164px; height:150px; }
+.flight-touch-actions { pointer-events:none; position:absolute; right:max(12px,env(safe-area-inset-right)); bottom:12px; width:180px; height:150px; }
 .flight-touch-actions button { pointer-events:auto; border:1.5px solid #a5d9f3c9; background:#102738d4; box-shadow:inset 0 2px 2px #c8edff20,0 3px 6px #00112659; }
 .flight-touch-actions button[aria-pressed="true"] { background:#41657b; box-shadow:inset 0 3px 5px #021a2d; }
-.flight-touch-boost { position:absolute; left:0; bottom:0; width:80px; min-height:26px; border-radius:13px; font-size:10px!important; }
-.flight-touch-loop, .flight-touch-view { position:absolute; right:0; width:78px; min-height:26px; border-radius:13px; font-size:10px!important; }
-.flight-touch-loop { top:0; }
-.flight-touch-view { bottom:0; }
+.flight-touch-boost { position:absolute; right:0; bottom:0; width:122px; min-height:32px; border-radius:15px; font-size:11px!important; }
+.flight-touch-loop, .flight-touch-view { position:absolute; width:48px; min-height:26px; padding:4px 8px; border-radius:16px; font-size:10px!important; }
+.flight-touch-loop { top:0; right:0; }
+.flight-touch-view { bottom:0; right:130px; }
 .flight-face { position:absolute; display:flex; flex-direction:column; align-items:center; justify-content:center; width:56px; height:56px; padding:2px; border-radius:50%; line-height:1.05; }
 .flight-face b { font-size:18px; font-weight:550; }
 .flight-face span { margin-top:1px; font-size:10px; }
 .flight-face small { font-size:9px; color:#b9d2e6; margin-top:2px; }
-.flight-face-a { left:4px; bottom:34px; }
-.flight-face-b { left:74px; right:auto; bottom:34px; }
-@media(max-width:350px) { .flight-dpad { left:10px; width:96px; height:96px; } .flight-dpad button { padding:7px; } .flight-dpad button svg { width:17px; height:17px; } .flight-touch-actions { right:10px; width:106px; height:135px; } .flight-face { width:50px; height:50px; }  }
+.flight-face-a { left:0; bottom:40px; }
+.flight-face-b { right:0; left:auto; bottom:40px; }
+@media(max-width:350px) { .flight-dpad { left:10px; width:96px; height:96px; } .flight-dpad button { padding:7px; } .flight-dpad button svg { width:17px; height:17px; } .flight-touch-actions { right:10px; width:160px; height:135px; } .flight-touch-view { right:116px; } .flight-face { width:50px; height:50px; } .flight-face { width:50px; height:50px; }  }
 @media(max-height:480px) { .flight-touch-console { height:142px; } .flight-dpad { width:108px; height:108px; } .flight-touch-actions { height:134px; } }
 
 /* Phone landscape: keep the view clear, reveal the toolbar from the corner button. */
