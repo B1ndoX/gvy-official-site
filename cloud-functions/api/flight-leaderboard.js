@@ -6,6 +6,40 @@ const TOP_COUNT = 10;
 const MAX_BODY = 1024;
 const SORTIE_ID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
+// Production only, both the apex and www host. Normalised with URL, so scheme,
+// default port, case and punycode are handled by the platform rather than by
+// string comparison.
+const PUBLIC_ORIGINS = new Set(["https://www.gvyvoyagers.vip", "https://gvyvoyagers.vip"]);
+
+// The expected origin must never be derived from request.url: the edge gateway
+// rebuilds the URL it hands to a Cloud Function, so comparing it with the
+// browser Origin rejected every real submission on 2026-11-29. Fetch Metadata
+// is computed by the browser and survives URL rewriting, so it decides first;
+// the explicit allowlist covers browsers that do not send it.
+//
+// This check is anti-CSRF defence in depth only. Scores are player-declared and
+// a direct HTTPS client can post without any browser header, so a request that
+// carries neither header is accepted instead of rejected: refusing it only
+// re-arms the outage, it does not protect the data. Field, length and sortie
+// validation plus the write path remain the real boundary.
+function writesFromSite(request) {
+  const site = request.headers.get("Sec-Fetch-Site");
+  // Forbidden header: only the browser can set it, and a page that is not the
+  // site can only ever produce "cross-site". "none" means no page initiated the
+  // request, which is the same class as a headerless client, so it is not a
+  // rejection on its own; embedded browsers must not be locked out by it.
+  if (site === "cross-site") return false;
+  if (site === "same-origin") return true;
+  const origin = request.headers.get("Origin");
+  if (origin === null) return true;
+  try {
+    const parsed = new URL(origin);
+    return parsed.protocol === "https:" && PUBLIC_ORIGINS.has(parsed.origin);
+  } catch {
+    return false; // Includes the opaque "null" origin of sandboxed documents.
+  }
+}
+
 const json = (body, status = 200, headers = {}) => Response.json(body, {
   status,
   headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", ...headers },
@@ -78,8 +112,16 @@ export async function handleFlightLeaderboard(request, kv) {
   }
   let submitted;
   if (request.method === "POST") {
-    const origin = new URL(request.url).origin;
-    if (request.headers.get("Origin") !== origin) return json({ error: "origin" }, 403);
+    if (!writesFromSite(request)) {
+      // Keep the rejection diagnosable: the first incident was only visible as a generic 403.
+      console.warn("flight leaderboard rejected write", {
+        url: request.url,
+        origin: request.headers.get("Origin"),
+        site: request.headers.get("Sec-Fetch-Site"),
+        host: request.headers.get("host"),
+      });
+      return json({ error: "origin" }, 403);
+    }
     const type = request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
     if (type !== "application/json") return json({ error: "content type" }, 415);
     const { error, score } = await readBody(request);

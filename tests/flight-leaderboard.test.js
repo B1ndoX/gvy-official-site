@@ -20,6 +20,14 @@ function post(score, source = origin, type = "application/json") {
   });
 }
 
+function postWith(score, { target = url, headers = {} } = {}) {
+  return new Request(target, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...headers },
+    body: JSON.stringify(score),
+  });
+}
+
 function mockStorage({ hideKeys = false } = {}) {
   const storage = new Map();
   return {
@@ -77,4 +85,61 @@ test("unauthorized browser origin, malformed data, and missing storage fail with
   assert.equal((await handleFlightLeaderboard(new Request(url, { method: "DELETE" }), kv)).status, 405);
   assert.equal((await handleFlightLeaderboard(new Request(url), null)).status, 503);
   assert.equal(kv.storage.size, 0);
+});
+
+test("a gateway that rewrites request.url still accepts the site's own submission", async () => {
+  const kv = mockStorage();
+  const score = sortie(1, 9);
+  const res = await handleFlightLeaderboard(postWith(score, {
+    target: "http://127.0.0.1:9000/api/flight-leaderboard",
+    headers: { Origin: origin, "Sec-Fetch-Site": "same-origin" },
+  }), kv);
+  assert.equal(res.status, 200);
+  assert.deepEqual((await res.json()).scores, [score]);
+  assert.equal(kv.storage.size, 1);
+});
+
+test("cross-site pages and opaque origins stay rejected", async () => {
+  const kv = mockStorage();
+  const score = sortie(1, 9);
+  // A page on another site can only ever produce this value, whatever its Origin says.
+  assert.equal((await handleFlightLeaderboard(postWith(score, {
+    headers: { Origin: origin, "Sec-Fetch-Site": "cross-site" },
+  }), kv)).status, 403);
+  assert.equal((await handleFlightLeaderboard(postWith(score, { headers: { Origin: "null" } }), kv)).status, 403);
+  assert.equal((await handleFlightLeaderboard(postWith(score, {
+    headers: { Origin: "https://evil.test", "Sec-Fetch-Site": "same-site" },
+  }), kv)).status, 403);
+  assert.equal(kv.storage.size, 0);
+});
+
+test("an embedded browser reporting no page initiator is not locked out", async () => {
+  const kv = mockStorage();
+  const score = sortie(1, 9);
+  assert.equal((await handleFlightLeaderboard(postWith(score, {
+    headers: { Origin: origin, "Sec-Fetch-Site": "none" },
+  }), kv)).status, 200);
+  // It still falls back to the allowlist, so a hostile Origin is rejected.
+  assert.equal((await handleFlightLeaderboard(postWith(score, {
+    headers: { Origin: "https://evil.test", "Sec-Fetch-Site": "none" },
+  }), kv)).status, 403);
+  assert.equal(kv.storage.size, 1);
+});
+
+test("browsers without fetch metadata fall back to the public origin allowlist", async () => {
+  const kv = mockStorage();
+  const score = sortie(1, 9);
+  assert.equal((await handleFlightLeaderboard(post(score, "https://gvyvoyagers.vip"), kv)).status, 200);
+  assert.equal((await handleFlightLeaderboard(post(score, "http://www.gvyvoyagers.vip"), kv)).status, 403);
+  assert.equal((await handleFlightLeaderboard(post(score, "https://www.gvyvoyagers.vip.example"), kv)).status, 403);
+  assert.equal(kv.storage.size, 1);
+});
+
+test("a proxy that strips browser headers does not take submissions down", async () => {
+  const kv = mockStorage();
+  const score = sortie(1, 9);
+  const res = await handleFlightLeaderboard(postWith(score), kv);
+  assert.equal(res.status, 200);
+  assert.deepEqual((await res.json()).scores, [score]);
+  assert.equal(kv.storage.size, 1);
 });
