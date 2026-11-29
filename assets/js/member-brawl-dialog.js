@@ -146,9 +146,11 @@ export function initMemberBrawlDialog({
   };
   const showRotateHint = () => {
     if (!rotateHint) return;
-    rotateHint.hidden = false;
+    // Stays up until the phone is actually in landscape: the page cannot turn itself on iOS,
+    // and a toast that vanishes after a few seconds reads as "the button did nothing".
     if (rotateTimer) view.clearTimeout(rotateTimer);
-    rotateTimer = view.setTimeout(() => { rotateTimer = 0; rotateHint.hidden = true; }, 4200);
+    rotateTimer = 0;
+    rotateHint.hidden = false;
   };
   const unlockLandscape = () => {
     if (!orientationLocked) return;
