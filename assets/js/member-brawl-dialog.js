@@ -23,6 +23,7 @@ export function initMemberBrawlDialog({
   const title = dialog?.querySelector?.("[data-game-title]");
   const dockTitle = dialog?.querySelector?.("[data-game-dock-title]");
   const status = dialog?.querySelector?.("[data-game-status]");
+  const rotateHint = dialog?.querySelector?.("[data-member-brawl-rotate-hint]");
   const choices = Array.from(dialog?.querySelectorAll?.("[data-game-select]") || []);
   const previews = Array.from(dialog?.querySelectorAll?.("[data-game-preview]") || []);
   const cachePanel=dialog?.querySelector?.('[data-ship-cache]');
@@ -34,6 +35,14 @@ export function initMemberBrawlDialog({
   const cardPreviews=initGameCardPreviews({root:dialog,view});
   const body = root.body;
   const smallScreen = view?.matchMedia?.("(max-width: 600px), (max-height: 440px) and (pointer: coarse)");
+  const coarsePointer = Boolean(view?.matchMedia?.("(pointer: coarse)")?.matches);
+  const landscapeQuery = view?.matchMedia?.("(orientation: landscape)");
+  const onOrientation = () => {
+    if (!landscapeQuery?.matches) return;
+    if (rotateTimer) view.clearTimeout(rotateTimer);
+    rotateTimer = 0;
+    if (rotateHint) rotateHint.hidden = true;
+  };
   const canDock = () => activeGame !== "flight" && !smallScreen?.matches;
   let state = "closed", restoreFocus = null, previousBodyOverflow = "", scrollLocked = false;
   let fitFrame = 0, expandedWidth = 960, expandedHeight = 600;
@@ -46,6 +55,7 @@ export function initMemberBrawlDialog({
     if(cacheNote){cacheNote.hidden=data.type==='complete';cacheNote.textContent=data.firstLoad?'首次准备较久，之后优先读取本机缓存。':'正在补齐未缓存资源，已有资源直接读取。';}
   }});
   let windowMaximized=false, ownsFullscreen=false;
+  let orientationLocked = false, rotateTimer = 0;
   const updateDismissControls = () => {
     const dockable = canDock();
     if (minimizeButton) minimizeButton.hidden = !dockable;
@@ -133,6 +143,27 @@ export function initMemberBrawlDialog({
     fitFrame = view?.requestAnimationFrame?.(applyFit) || 0;
     if (!fitFrame) applyFit();
   };
+  const showRotateHint = () => {
+    if (!rotateHint) return;
+    rotateHint.hidden = false;
+    if (rotateTimer) view.clearTimeout(rotateTimer);
+    rotateTimer = view.setTimeout(() => { rotateTimer = 0; rotateHint.hidden = true; }, 4200);
+  };
+  const unlockLandscape = () => {
+    if (!orientationLocked) return;
+    orientationLocked = false;
+    try { view.screen?.orientation?.unlock?.(); } catch { /* Not supported. */ }
+  };
+  // A phone has no landscape switch of its own: fullscreen is the way in, and
+  // Android's orientation lock takes it the rest of the way. iOS cannot lock, so
+  // it gets a rotate hint instead of a silent no-op.
+  const lockLandscape = async () => {
+    const orientation = view.screen?.orientation;
+    if (orientation?.lock && root.fullscreenElement) {
+      try { await orientation.lock("landscape"); orientationLocked = true; return; } catch { /* Fall through to the hint. */ }
+    }
+    if (view.matchMedia?.("(orientation: portrait)")?.matches) showRotateHint();
+  };
   const setMaximized = (value) => {
     windowMaximized=value;
     dialog.dataset.windowMaximized=String(value);
@@ -144,6 +175,7 @@ export function initMemberBrawlDialog({
   };
   const leaveFullscreen = () => {
     if(!windowMaximized && !ownsFullscreen)return;
+    unlockLandscape();
     setMaximized(false);
     if(ownsFullscreen && root.fullscreenElement)void root.exitFullscreen?.().catch(()=>{});
     ownsFullscreen=false;
@@ -158,9 +190,11 @@ export function initMemberBrawlDialog({
       try{await root.documentElement.requestFullscreen();ownsFullscreen=true;if(state!=="expanded")leaveFullscreen();}
       catch{/* Element fullscreen is unavailable: retain the expanded window. */}
     }
+    // On a phone this button is also the landscape switch.
+    if (coarsePointer) await lockLandscape();
   };
   const onFullscreenChange = () => {
-    if(ownsFullscreen && !root.fullscreenElement){ownsFullscreen=false;setMaximized(false);}
+    if(ownsFullscreen && !root.fullscreenElement){ownsFullscreen=false;setMaximized(false);unlockLandscape();}
     requestFit();
   };
   const minimize = () => {
@@ -280,6 +314,7 @@ export function initMemberBrawlDialog({
   minimizeButton?.addEventListener("click", minimize);
   fullscreenButton?.addEventListener("click", toggleFullscreen);
   root.addEventListener?.("fullscreenchange",onFullscreenChange);
+  landscapeQuery?.addEventListener?.("change", onOrientation);
   endButton?.addEventListener("click", close);
   frame.addEventListener("load", requestFit);
   dialog.addEventListener("click", onBackdropClick);
@@ -311,6 +346,8 @@ export function initMemberBrawlDialog({
       dialog.removeEventListener("close", onNativeClose);
       view?.removeEventListener?.("resize", onViewportResize);
       view?.removeEventListener?.("message", onMessage);
+      landscapeQuery?.removeEventListener?.("change", onOrientation);
+      if (rotateTimer) view.clearTimeout(rotateTimer);
       close();
       shipCache.cleanup();
       cardPreviews.cleanup();
