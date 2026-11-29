@@ -19,7 +19,7 @@ import { createPost } from '../post.ts'
 import { buildCockpit, drawCockpit } from '../cockpit.ts'
 
 
- 
+
 
 
 
@@ -4824,5 +4824,3 @@ export function createScene(initial) {
     },
   }
 }
-
- 

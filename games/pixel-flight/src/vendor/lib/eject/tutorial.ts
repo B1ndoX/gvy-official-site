@@ -5,7 +5,7 @@
 
 
 /** what is flying the jet: a pointer and keys, fingers, a PlayStation controller, or another controller */
- 
+
 
 
 
@@ -29,7 +29,7 @@ const STEPS = [
 ]
 
 /** where the tutorial has got to, for the card on screen (null while it is not running) */
- 
+
 
 
 
@@ -113,7 +113,7 @@ export function lessonWords(id, flyer, stick, view, bindings = DEFAULT_BINDINGS)
   }
 }
 
- 
+
 
 /**
  * `change` is told whenever what the card should show changes (null: the tutorial is over);

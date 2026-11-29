@@ -29,7 +29,7 @@ import { createSortieTracker } from '../../ranking.js'
 
 
 
-const KEYS = Object.keys(DEFAULT_PARAMS) 
+const KEYS = Object.keys(DEFAULT_PARAMS)
 
 
 
@@ -150,7 +150,7 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
   // the finger that is steering: which one, when and where it came down, and whether it has moved since
   const steerRef = useRef(null)
   // props → scene settings (anything left out falls back to its default)
-  const params = { ...DEFAULT_PARAMS } 
+  const params = { ...DEFAULT_PARAMS }
   for (const k of KEYS) {
     const v = (rest )[k]
     if (v !== undefined && v !== null) (params )[k] = v
@@ -484,7 +484,7 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
     }
     sendKeysRef.current = sendKeys
     const typing = (e) => {
-      const el = e.target 
+      const el = e.target
       return !!el && el !== wrap && (/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(el.tagName) || el.isContentEditable)
     }
     const onKey = (e) => {
@@ -618,7 +618,7 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
 
   const toScene = (e) => {
     const r = canvasRef.current.getBoundingClientRect()
-    return [(e.clientX - r.left) / scaleRef.current, (e.clientY - r.top) / scaleRef.current] 
+    return [(e.clientX - r.left) / scaleRef.current, (e.clientY - r.top) / scaleRef.current]
   }
 
   // Fingers fly differently from a mouse: a finger steers for as long as it is down, a quick
@@ -817,7 +817,7 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
               className: cornerLook,
               style: { textShadow: '0 1px 0 rgba(0,0,0,.45)', touchAction: 'manipulation' },
               onClick: () => { wake(); openIntel(!intel) },
- children: 
+ children:
               _jsxs(_Fragment, { children: [_jsx('span', { className: 'flight-corner-full', children: intel ? '关闭' : '操作说明' }), _jsx('span', { className: 'flight-corner-short', children: intel ? '关闭' : '说明' })] })
             })
             , _jsx('button', {
@@ -827,7 +827,7 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
               className: cornerLook,
               style: { textShadow: '0 1px 0 rgba(0,0,0,.45)', touchAction: 'manipulation' },
               onClick: () => { wake(); runTutorial(!step) },
- children: 
+ children:
               _jsxs(_Fragment, { children: [_jsx('span', { className: 'flight-corner-full', children: step ? '结束教学' : '飞行教学' }), _jsx('span', { className: 'flight-corner-short', children: step ? '结束' : '教学' })] })
             })
           ]})
@@ -844,7 +844,7 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
               onContextMenu: mine,
  children: [
               _jsxs('div', { className: "flex items-center justify-between gap-3"   , children: [
-                _jsx('div', { className: "flex gap-1" , role: "tablist", 'aria-label': "Controls for" , children: 
+                _jsx('div', { className: "flex gap-1" , role: "tablist", 'aria-label': "Controls for" , children:
                   ([['pointer', '键鼠'], [lessonFor === 'pad' ? 'pad' : 'ps', '手柄'], ['touch', '触控']] ).map(([k, label]) => {
                     const on = k === lessonFor || (k === 'ps' && lessonFor === 'pad')
                     return (
@@ -855,7 +855,7 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
                         'aria-selected': on,
                         className: `cursor-pointer rounded-[3px] px-2 py-1 uppercase leading-none tracking-[0.12em] outline-none focus-visible:ring-1 focus-visible:ring-white ${on ? 'bg-white text-[#0b1a33]' : 'bg-white/10 text-white/80 hover:bg-white/20'}`,
                         onClick: () => setLessonFor(k),
- children: 
+ children:
                         label
                       }, label)
                     )
@@ -866,7 +866,7 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
               , lessonsFor(lessonFor, { bindings, stick: params.invertY, crash: params.crash, armed: params.weapons, hunted: params.weapons && params.foeFire && params.enemies > 0, ammo: params.ammo, missiles: params.missiles, reload: params.reload }).map((l) => (
                 _jsxs('div', { className: "mt-3", children: [
                   _jsx('p', { className: "uppercase tracking-[0.18em] text-white/50"  , children: l.title})
-                  , _jsx('dl', { className: "mt-1.5 grid grid-cols-[7.5rem_1fr] gap-x-3 gap-y-1.5"    , children: 
+                  , _jsx('dl', { className: "mt-1.5 grid grid-cols-[7.5rem_1fr] gap-x-3 gap-y-1.5"    , children:
                     l.rows.map(([what, how]) => (
                       _jsxs('div', { className: "contents", children: [
                         _jsx('dt', { className: "uppercase tracking-[0.1em] text-white/70"  , children: what})
@@ -876,7 +876,7 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
                   })
                 ]}, l.title)
               ))
-              , _jsx('p', { className: "mt-3 text-white/50" , children: 
+              , _jsx('p', { className: "mt-3 text-white/50" , children:
                 lessonFor === 'ps' || lessonFor === 'pad'
                   ? `按 Options 开关说明，按 ${lessonFor === 'ps' ? 'Create' : 'View'} 开始教学。`
                   : lessonFor === 'touch'
@@ -902,7 +902,7 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
             className: "pointer-events-none absolute left-1/2 top-[calc(max(16px,env(safe-area-inset-top))_+_2.5rem)] w-[min(25rem,calc(100%-2rem))] -translate-x-1/2 rounded-[4px] bg-[#0b1a33]/80 px-3 pb-3 pt-2.5 font-mono text-[11px] leading-snug text-white/90 min-[940px]:top-[max(16px,env(safe-area-inset-top))]"               ,
  children: [
             _jsxs('div', { className: "flex items-center justify-between gap-3 uppercase leading-none tracking-[0.16em] text-white/55"       , children: [
-              _jsx('span', { children: 
+              _jsx('span', { children:
                 ended ? '飞行教学' : `飞行教学 · ${{ Fly: '基础飞行', Tricks: '飞行特技', Fight: '空战', 'Bail out': '弹射救援' }[step.group] || step.group}`
               })
               , _jsxs('span', { className: "flex items-center gap-2.5"  , children: [
@@ -929,9 +929,9 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
             /* (room for two lines, and for the hint, so the card keeps its size from step to step) */
             , _jsx('p', { className: "mt-2 min-h-[2.75em] text-white/90"  , children: words.how})
             , _jsx('p', { className: "mt-1 min-h-[1.4em]" , style: { color: '#ffd27a' }, children: step.hint})
-            , _jsx('div', { className: "mt-1.5 flex gap-[3px]"  , 'aria-hidden': "true", children: 
+            , _jsx('div', { className: "mt-1.5 flex gap-[3px]"  , 'aria-hidden': "true", children:
               Array.from({ length: step.count }, (_, i) => (
-                _jsx('span', { className: "relative block h-[4px] flex-1 overflow-hidden bg-white/20"     , children: 
+                _jsx('span', { className: "relative block h-[4px] flex-1 overflow-hidden bg-white/20"     , children:
                   _jsx('span', {
                     className: "absolute inset-y-0 left-0 block"   ,
                     style: {
@@ -991,11 +991,11 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
           _jsxs('span', { className: "flex items-center gap-2"  , 'aria-label': ammo.gunLoad > 0 ? 'Cannon reloading' : `Cannon: ${ammo.roundsMax > 0 ? ammo.rounds : 'unlimited'} rounds`, children: [
             _jsx('span', { 'aria-hidden': "true", children: "机炮"})
             , ammo.gunLoad > 0 ? (
-              _jsx('span', { 'aria-hidden': "true", className: "block h-[9px] w-[2.6rem] bg-white/20"   , children: 
+              _jsx('span', { 'aria-hidden': "true", className: "block h-[9px] w-[2.6rem] bg-white/20"   , children:
                 _jsx('span', { className: "block h-full bg-[#ffd27a]"  , style: { width: `${ammo.gunLoad * 100}%` },} )
               })
             ) : (
-              _jsx('span', { 'aria-hidden': "true", className: "inline-block w-[2.6rem]" , style: { color: ammo.roundsMax > 0 && ammo.rounds <= ammo.roundsMax * 0.15 ? '#ff6a5e' : undefined }, children: 
+              _jsx('span', { 'aria-hidden': "true", className: "inline-block w-[2.6rem]" , style: { color: ammo.roundsMax > 0 && ammo.rounds <= ammo.roundsMax * 0.15 ? '#ff6a5e' : undefined }, children:
                 ammo.roundsMax > 0 ? String(ammo.rounds).padStart(3, '0') : '∞'
               })
             )
@@ -1005,12 +1005,12 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
             , ammo.missilesMax <= 0 ? (
               _jsx('span', { 'aria-hidden': "true", children: "∞"})
             ) : ammo.missilesMax > 12 ? (
-              _jsx('span', { 'aria-hidden': "true", className: "relative inline-block w-[2rem]"  , children: 
+              _jsx('span', { 'aria-hidden': "true", className: "relative inline-block w-[2rem]"  , children:
                 ammo.missileLoad > 0 ? _jsx('span', { className: "block h-[9px] bg-white/20"  , children: _jsx('span', { className: "block h-full bg-[#ffd27a]"  , style: { width: `${ammo.missileLoad * 100}%` },} )}) : String(ammo.missiles).padStart(2, '0')
               })
             ) : (
               // (a pip a missile; reloading, they fill up again one after another)
-              _jsx('span', { 'aria-hidden': "true", className: "flex items-center gap-[3px]"  , children: 
+              _jsx('span', { 'aria-hidden': "true", className: "flex items-center gap-[3px]"  , children:
                 Array.from({ length: ammo.missilesMax }, (_, i) => {
                   const loading = ammo.missileLoad > 0
                   const full = loading ? i < Math.floor(ammo.missileLoad * ammo.missilesMax) : i < ammo.missiles

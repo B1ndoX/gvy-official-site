@@ -40,7 +40,7 @@ import radioOut3 from '../../assets/sounds/radio-out3.mp3'
 import musicUrl from '../../assets/sounds/space-battle.mp3'
 
 /** how things stand, as the scene reports it (see its `audio`) */
- 
+
 
 const BEDS = {
   engine: engineUrl,

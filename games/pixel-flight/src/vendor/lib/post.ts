@@ -3,7 +3,7 @@
 // It works on the picture's own pixels (one Uint32 each, 0xAABBGGRR), so the glow is in the same
 // big pixels as everything else. Every part can be turned down to nothing.
 
- 
+
 
 
 

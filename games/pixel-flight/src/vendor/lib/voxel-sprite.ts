@@ -5,7 +5,7 @@
 // with a depth of his own, and then inked the way a pixel artist would: a dark line round the
 // whole figure, and a shadow line wherever one part of him passes in front of another.
 
- 
+
 
 
 
@@ -75,7 +75,7 @@ export function shellOf(grid, W, L, H, pivot) {
 const between = (a, b) => ((((a ^ b) & 0xfefefefe) >>> 1) + (a & b)) >>> 0
 
 /** how one model stands in the picture: its three axes, each as (right, down, away) per voxel, in pixels */
- 
+
 
 
 
