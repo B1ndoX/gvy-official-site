@@ -2945,10 +2945,10 @@ noscript {
   border-radius: 4px;
   font-size: 11px;
 }
-.flight-teaser-toggle[aria-pressed="false"] .flight-teaser-stop,
-.flight-teaser-toggle[aria-pressed="true"] .flight-teaser-start { display: none; }
+.flight-teaser-toggle[aria-pressed="true"] { display: none; }
 @media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
   .member-brawl-dialog[data-window-state="expanded"] .fleet-game-card > .flight-teaser-toggle { display: block; }
+  .member-brawl-dialog[data-window-state="expanded"] .fleet-game-card > .flight-teaser-toggle[aria-pressed="true"] { display: none; }
 }
 @media (min-width: 840px) {
   .member-brawl-dialog[data-window-state="expanded"][data-active-game=""] {
