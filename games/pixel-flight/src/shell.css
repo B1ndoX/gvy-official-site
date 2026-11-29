@@ -192,7 +192,7 @@ button { -webkit-tap-highlight-color: transparent; }
 /* Handheld controls: native DOM/SVG, two-finger steering and weapons. */
 .flight-touch-console { position:absolute; left:0; right:0; bottom:calc(max(12px,env(safe-area-inset-bottom)) + var(--flight-hint-space)); height:166px; pointer-events:none; color:#d7effb; }
 .flight-touch-console button { font:inherit; color:inherit; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; cursor:pointer; }
-.flight-dpad { pointer-events:auto; position:absolute; left:max(12px,env(safe-area-inset-left)); bottom:12px; width:124px; height:124px; touch-action:none; }
+.flight-dpad { pointer-events:auto; position:absolute; left:max(30px,calc(env(safe-area-inset-left) + 18px)); bottom:12px; width:124px; height:124px; touch-action:none; }
 .flight-dpad-plate { position:absolute; inset:0; width:100%; height:100%; fill:#102738ce; stroke:#a5d9f3c9; stroke-width:2; stroke-linejoin:round; pointer-events:none; }
 .flight-dpad button { position:absolute; width:33.333%; height:33.333%; display:grid; place-items:center; padding:10px; border:0; background:none; }
 .flight-dpad button[aria-pressed="true"] { background:#9bd8f547; border-radius:5px; }
@@ -205,19 +205,20 @@ button { -webkit-tap-highlight-color: transparent; }
 .flight-dpad-down { left:33.333%; bottom:0; }
 .flight-dpad-down svg { rotate:180deg; }
 .flight-dpad-center { pointer-events:none; position:absolute; left:39%; top:39%; width:22%; height:22%; border-radius:50%; background:#203c50; box-shadow:inset 0 1px 5px #03101e80; }
-.flight-touch-actions { pointer-events:none; position:absolute; right:max(12px,env(safe-area-inset-right)); bottom:12px; width:122px; height:150px; }
+.flight-touch-actions { pointer-events:none; position:absolute; right:max(12px,env(safe-area-inset-right)); bottom:12px; width:164px; height:150px; }
 .flight-touch-actions button { pointer-events:auto; border:1.5px solid #a5d9f3c9; background:#102738d4; box-shadow:inset 0 2px 2px #c8edff20,0 3px 6px #00112659; }
 .flight-touch-actions button[aria-pressed="true"] { background:#41657b; box-shadow:inset 0 3px 5px #021a2d; }
-.flight-touch-boost { position:absolute; top:0; left:0; right:0; min-height:32px; border-radius:15px; font-size:11px!important; }
+.flight-touch-boost { position:absolute; left:0; bottom:0; width:80px; min-height:26px; border-radius:13px; font-size:10px!important; }
+.flight-touch-loop, .flight-touch-view { position:absolute; right:0; width:78px; min-height:26px; border-radius:13px; font-size:10px!important; }
+.flight-touch-loop { top:0; }
+.flight-touch-view { bottom:0; }
 .flight-face { position:absolute; display:flex; flex-direction:column; align-items:center; justify-content:center; width:56px; height:56px; padding:2px; border-radius:50%; line-height:1.05; }
 .flight-face b { font-size:18px; font-weight:550; }
 .flight-face span { margin-top:1px; font-size:10px; }
 .flight-face small { font-size:9px; color:#b9d2e6; margin-top:2px; }
-.flight-face-a { left:0; bottom:0; }
-.flight-face-b { right:0; bottom:38px; }
-.flight-touch-system { pointer-events:auto; position:absolute; display:flex; gap:8px; left:50%; bottom:0; translate:-50% 0; }
-.flight-touch-system button { min-width:48px; height:26px; padding:4px 8px; border:1.5px solid #a5d9f3ba; border-radius:16px; background:#102738d4; font-size:10px; line-height:1; }
-@media(max-width:350px) { .flight-dpad { left:10px; width:96px; height:96px; } .flight-dpad button { padding:7px; } .flight-dpad button svg { width:17px; height:17px; } .flight-touch-actions { right:10px; width:106px; height:135px; } .flight-face { width:50px; height:50px; } .flight-touch-system { gap:6px; } .flight-touch-system button { min-width:35px; padding:4px; font-size:9px; } }
+.flight-face-a { left:4px; bottom:34px; }
+.flight-face-b { left:74px; right:auto; bottom:34px; }
+@media(max-width:350px) { .flight-dpad { left:10px; width:96px; height:96px; } .flight-dpad button { padding:7px; } .flight-dpad button svg { width:17px; height:17px; } .flight-touch-actions { right:10px; width:106px; height:135px; } .flight-face { width:50px; height:50px; }  }
 @media(max-height:480px) { .flight-touch-console { height:142px; } .flight-dpad { width:108px; height:108px; } .flight-touch-actions { height:134px; } }
 
 /* Phone landscape: keep the view clear, reveal the toolbar from the corner button. */
