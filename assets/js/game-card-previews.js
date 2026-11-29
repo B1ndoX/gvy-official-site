@@ -16,6 +16,20 @@ export function initGameCardPreviews({root,view=globalThis}={}){
     card.querySelector('[data-flight-teaser-toggle]')?.setAttribute('aria-pressed', 'true');}catch{/* Leave the still image and launch button usable if autoplay is unavailable. */}
   };
   const automatic=()=>view.matchMedia?.('(hover:hover) and (pointer:fine)').matches&&!view.matchMedia?.('(prefers-reduced-motion:reduce)').matches&&!view.navigator?.connection?.saveData;
+  const canAutoplay=()=>!view.matchMedia?.('(prefers-reduced-motion:reduce)').matches&&!view.navigator?.connection?.saveData;
+  // A touch screen has no hover, so the chooser starts the teaser itself once the card is
+  // mostly in view (muted and looped). iOS may still refuse; the manual button is the fallback.
+  if(!automatic()&&canAutoplay()&&typeof view.IntersectionObserver==='function'){
+    const watcher=new view.IntersectionObserver(entries=>{
+      for(const entry of entries){
+        const card=entry.target;
+        if(entry.isIntersecting&&entry.intersectionRatio>=.55){if(active!==card)void play(card);}
+        else if(!entry.isIntersecting&&active===card)stop();
+      }
+    },{threshold:[0,.55,1]});
+    for(const card of cards)if(card.querySelector('video'))watcher.observe(card);
+    listeners.push(()=>watcher.disconnect());
+  }
   bind(root?.ownerDocument,'keydown',event=>{if(event.key==='Tab')keyboardIntent=true;});
   bind(root?.ownerDocument,'pointerdown',()=>{keyboardIntent=false;});
   for(const card of cards){

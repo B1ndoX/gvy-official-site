@@ -10,6 +10,8 @@ cloud-functions/api/flight-leaderboard.js 处理共享成绩。平台 Blob 命�
 
 写入来源校验按 `Sec-Fetch-Site` 优先、`https://www.gvyvoyagers.vip` 与 `https://gvyvoyagers.vip` 白名单兜底。**禁止用 `request.url` 推导期望来源**：边缘网关会把 Cloud Function 收到的 URL 重建为内部地址，2026-11-29 线上因此对所有同源提交返回 `403 {"error":"origin"}`，榜单始终为空。两个浏览器头都不存在时放行，只硬拒绝 `cross-site` 与 `null` 等不透明源（`none` 与无头同属“非页面发起”，不能因旧内嵌浏览器而拒）；成绩本就由客户端申报，真正的边界是字段校验和写入路径，拒绝无头请求只会再制造一次同类故障。
 
+手机横屏由战斗窗口的「全屏」按钮承担：全屏后尝试 `screen.orientation.lock("landscape")`，退出时 `unlock()`；不支持方向锁的浏览器（iOS Safari）显示旋转提示。选择器短片在触屏上进入视口即静音自动播放，手动按钮保留为停止入口。
+
 暂停、切后台或关闭窗口前必须先淡出再挂起（当前 60 ms 淡出 + 180 ms 后 suspend），恢复时 80 ms 淡入；禁止直接 `suspend()` 切断正在播放的推进或一次性音效。
 
 音效资产统一 44.1 kHz / ≥128 kbps，禁止把可听频带压在 2 kHz 以下；输出端保留 -3 dB 以下透明的软削波，保证满音量叠加不出现硬削波。2026-11-29 前的 14 个采样是 32 kHz / 56–64 kbps（Kenney 组还被 2 kHz 低通），用户反馈“音质很不好”后已重做。
