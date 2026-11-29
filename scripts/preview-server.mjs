@@ -12,8 +12,9 @@ const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; ch
   ".mp4": "video/mp4", ".webm": "video/webm", ".webp": "image/webp", ".png": "image/png",
   ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml", ".ico": "image/x-icon" };
 
-// Development/test server only. Reuse the deployed cache rules, while keeping
-// CDN cache hits distinct from the browser disk cache measured by Playwright.
+// Development/test HTTP server only. Keep deployed cache and content policies,
+// except HTTPS transport directives: upgrading a LAN address would send asset
+// requests to TLS on this plain-HTTP port and leave the page entirely unstyled.
 export function createPreviewServer({ root = resolve(siteRoot, "dist") } = {}) {
   const etags = new Map();
   return createServer(async (request, response) => {
@@ -44,7 +45,12 @@ export function createPreviewServer({ root = resolve(siteRoot, "dist") } = {}) {
       for (const rule of config.headers) {
         const matches = rule.source.endsWith("*")
           ? pathname.startsWith(rule.source.slice(0, -1)) : pathname === rule.source;
-        if (matches) for (const header of rule.headers) headers[header.key] = header.value;
+        if (matches) for (const header of rule.headers) {
+          if (header.key.toLowerCase() === "strict-transport-security") continue;
+          headers[header.key] = header.key.toLowerCase() === "content-security-policy"
+            ? header.value.split(";").map(part => part.trim()).filter(part => part && part !== "upgrade-insecure-requests").join("; ")
+            : header.value;
+        }
       }
       const noneMatch = request.headers["if-none-match"];
       const notModified = noneMatch

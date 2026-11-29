@@ -22,6 +22,9 @@ test("local playback preview supports real ranges, validators and current media 
     assert.match(head.headers.get("cache-control"), /max-age=31536000, immutable/);
     assert.match(head.headers.get("content-security-policy"), /script-src 'self' 'sha256-/,
       "preview must enforce the deployed bootstrap CSP when media URLs change");
+    assert.doesNotMatch(head.headers.get("content-security-policy"), /upgrade-insecure-requests/,
+      "HTTP preview must not upgrade LAN asset requests onto its non-TLS port");
+    assert.equal(head.headers.get("strict-transport-security"), null);
     assert.equal(head.headers.get("content-length"), "10");
     const etag = head.headers.get("etag");
     const range = await fetch(url, { headers: { Range: "bytes=2-5" } });
