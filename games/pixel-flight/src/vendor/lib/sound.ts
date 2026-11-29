@@ -102,6 +102,7 @@ export function createSound() {
   let musicLevel = 0
   let musicGain = null
   let musicLoading = false
+  let suspendTimer = null
   const said = {} // which recording of each was played last, so the next is another
   const shots = new Map()
   const beds = new Map()
@@ -301,8 +302,8 @@ export function createSound() {
       const boost = Math.min(1, Math.max(0, s.boost))
       const throttle = s.throttle ?? 0
       const jetThrust = s.jet * throttle * (0.68 + 0.21 * boost) * (mine ? 0.8 : 1)
-      glide(beds.get('manualThrust'), jetThrust, c, throttle > 0 ? 0.075 : 0.14)
-      glide(beds.get('afterburner'), s.jet * Math.pow(boost, 1.3) * 0.23 * duck, c, 0.13)
+      glide(beds.get('manualThrust'), jetThrust, c, throttle > 0 ? 0.075 : 0.35)
+      glide(beds.get('afterburner'), s.jet * Math.pow(boost, 1.3) * 0.23 * duck, c, 0.28)
       // open air past the pilot's ears; a breath of it over the canopy at speed; more of it in cloud
       glide(beds.get('wind'), Math.max(s.air * 0.28, s.jet * (0.065 * speed + 0.11 * s.cloud)) * duck, c, 0.25)
       glide(beds.get('alarm'), s.alarm > 0.5 ? 0.18 : 0, c, 0.06)
@@ -326,7 +327,7 @@ export function createSound() {
       }
       // the cannon: on with the trigger and off with it, at once
       // (an enemy's is the same gun, heard from as far off as he is)
-      glide(beds.get('gun'), mine ? 0.56 : s.gun * 0.36, c, 0.018)
+      glide(beds.get('gun'), mine ? 0.56 : s.gun * 0.36, c, 0.045)
       // the sea torn up under a jet flying low over it
       glide(beds.get('wake'), s.jet * Math.min(1, Math.max(0, s.spray)) * 0.34, c, 0.1)
       muffle.frequency.setTargetAtTime(18000 * Math.pow(2200 / 18000, inside), c.currentTime, 0.15)
@@ -377,8 +378,15 @@ export function createSound() {
     pause(hidden) {
       paused = hidden
       if (!ctx) return
-      if (hidden) ctx.suspend().catch(() => {})
-      else if (on) this.unlock()
+      clearTimeout(suspendTimer)
+      if (hidden) {
+        // Let whatever is playing ring out instead of cutting it dead mid-sample.
+        glide(master, 0, ctx, 0.06)
+        suspendTimer = setTimeout(() => { if (paused && ctx) ctx.suspend().catch(() => {}) }, 180)
+        return
+      }
+      if (master) glide(master, on ? level : 0, ctx, 0.08)
+      if (on) this.unlock()
     },
     dispose() {
       const c = ctx
@@ -395,6 +403,7 @@ export function createSound() {
       over = null
       musicGain = null
       musicLoading = false
+      clearTimeout(suspendTimer)
       if (c) c.close().catch(() => {})
     },
   }

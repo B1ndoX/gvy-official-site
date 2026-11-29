@@ -16,7 +16,7 @@
 
 阶段9按用户要求改为左键机炮/右键导弹、键盘独立推进、Q/E左右翻滚，并同步提示及教程；scene的roll新增可选方向参数。原触屏/手柄自动选向及既有战斗规则保留。这些操作变更为本地修改。
 
-新增配乐《Space Battle》由 MintoDog 创作，作者页面标注 CC0 1.0。本地 `space-battle.mp3` 从作者提供的 OGG 转码并调整响度。[曲目及许可](https://opengameart.org/content/space-battle)
+新增配乐《Space Battle》由 MintoDog 创作，作者页面标注 CC0 1.0。本地 `space-battle.mp3` 从作者提供的 OGG（44.1 kHz / 256 kbps）转码为 44.1 kHz / 160 kbps 并对齐原混音响度。[曲目及许可](https://opengameart.org/content/space-battle)
 
 2026-11-29 的 `flight-cannon.mp3`、`flight-cannon-tail.mp3`、`flight-roll.mp3` 与 `flight-altitude-cue.mp3` 由本项目用振荡器与带通噪声合成，未使用第三方录音。生成脚本 `make-flight-cues.py` 位于外部试玩证据目录。
 

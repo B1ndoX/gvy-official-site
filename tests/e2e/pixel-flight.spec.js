@@ -15,7 +15,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await expect(page.locator("[data-member-brawl-minimize]")).toBeHidden();
     await game.getByRole("button", { name: "排行榜", exact: true }).click();
     const leaderboard = game.getByRole("dialog", { name: "飞行排行榜" });
-    await leaderboard.getByRole("button", { name: "共享榜", exact: true }).click();
+    await leaderboard.getByRole("button", { name: "总排行榜", exact: true }).click();
     await expect(leaderboard.getByRole("row", { name: "1 试飞员 3" })).toBeVisible();
     await page.locator("[data-game-back]").click();
     await expect(frame).not.toHaveAttribute("src", /.+/);
