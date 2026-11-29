@@ -2898,8 +2898,6 @@ noscript {
 .member-brawl-dialog-fullscreen{position:absolute;z-index:12;display:grid;place-items:center;padding:0;border:1px solid #96bed636;border-radius:5px;color:#e8edf1;background:#080e16;cursor:pointer}
 .member-brawl-dialog-fullscreen:hover{border-color:var(--fleet-gold);color:var(--fleet-gold)}
 .member-brawl-dialog-fullscreen svg{width:calc(19 * var(--game-toolbar-unit));height:calc(19 * var(--game-toolbar-unit));fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-.member-brawl-dialog-rotate-hint{position:absolute;left:50%;bottom:calc(210 * var(--game-toolbar-unit,1px));z-index:30;margin:0;padding:calc(7 * var(--game-toolbar-unit,1px)) calc(14 * var(--game-toolbar-unit,1px));transform:translateX(-50%);border:1px solid #96bed64d;border-radius:6px;background:#080e16f2;color:#e8edf1;font-size:13px;line-height:1.4;letter-spacing:.02em;pointer-events:none;white-space:nowrap}
-.member-brawl-dialog-rotate-hint[hidden]{display:none}
 .member-brawl-dialog[data-active-game]:not([data-active-game=""])>.member-brawl-dialog-fullscreen{top:calc(4 * var(--game-toolbar-unit));right:calc(62 * var(--game-toolbar-unit));width:calc(44 * var(--game-toolbar-unit));height:calc(44 * var(--game-toolbar-unit))}
 .member-brawl-dialog[data-active-game]:not([data-active-game=""])>.member-brawl-dialog-minimize{right:calc(110 * var(--game-toolbar-unit))}
 .member-brawl-game-toolbar{padding-right:calc(164 * var(--game-toolbar-unit))}
@@ -2921,6 +2919,15 @@ noscript {
 .member-brawl-dialog[data-window-state="docked"]>.member-brawl-dialog-fullscreen{display:none}
 .member-brawl-dialog[data-window-state="expanded"][data-window-maximized="true"]{inset:0;margin:0;transform:none;width:100vw;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0}
 .member-brawl-dialog[data-window-state="expanded"][data-window-maximized="true"] .member-brawl-viewport{position:absolute;height:100%;max-height:none}
+/* The iframe stays in landscape coordinates, including on browsers without
+   screen.orientation.lock. Real landscape viewports do not get rotated twice. */
+.member-brawl-dialog[data-window-state="expanded"][data-window-maximized="true"][data-landscape-rotated="true"] {
+  inset: calc(var(--game-landscape-top) + (env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) / 2) auto auto calc(var(--game-landscape-left) + (env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) / 2);
+  width: calc(var(--game-landscape-width) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  height: calc(var(--game-landscape-height) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
 @media(min-width:601px) and (min-height:441px){
   .member-brawl-dialog[data-active-game]:not([data-active-game=""])>.member-brawl-dialog-fullscreen{right:calc(46 * var(--game-toolbar-unit));width:calc(32 * var(--game-toolbar-unit));height:calc(32 * var(--game-toolbar-unit))}
   .member-brawl-dialog[data-active-game]:not([data-active-game=""])>.member-brawl-dialog-minimize{right:calc(82 * var(--game-toolbar-unit))}

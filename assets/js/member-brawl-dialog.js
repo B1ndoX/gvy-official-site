@@ -24,7 +24,6 @@ export function initMemberBrawlDialog({
   const title = dialog?.querySelector?.("[data-game-title]");
   const dockTitle = dialog?.querySelector?.("[data-game-dock-title]");
   const status = dialog?.querySelector?.("[data-game-status]");
-  const rotateHint = dialog?.querySelector?.("[data-member-brawl-rotate-hint]");
   const choices = Array.from(dialog?.querySelectorAll?.("[data-game-select]") || []);
   const previews = Array.from(dialog?.querySelectorAll?.("[data-game-preview]") || []);
   const cachePanel=dialog?.querySelector?.('[data-ship-cache]');
@@ -36,15 +35,8 @@ export function initMemberBrawlDialog({
   const cardPreviews=initGameCardPreviews({root:dialog,view});
   const body = root.body;
   const smallScreen = view?.matchMedia?.("(max-width: 600px), (max-height: 440px) and (pointer: coarse)");
-  const coarsePointer = Boolean(view?.matchMedia?.("(pointer: coarse)")?.matches);
-  const landscapeQuery = view?.matchMedia?.("(orientation: landscape)");
-  const onOrientation = () => {
-    if (!landscapeQuery?.matches) return;
-    if (rotateTimer) view.clearTimeout(rotateTimer);
-    rotateTimer = 0;
-    if (rotateHint) rotateHint.hidden = true;
-  };
-  const canDock = () => activeGame !== "flight" && !smallScreen?.matches;
+  const visualViewport = view?.visualViewport;
+  const canDock = () => !landscapeRequested && activeGame !== "flight" && !smallScreen?.matches;
   let state = "closed", restoreFocus = null, previousBodyOverflow = "", scrollLocked = false;
   let fitFrame = 0, expandedWidth = 960, expandedHeight = 600;
   let activeGame = "", generation = 0, membersSent = false, shipMembers = null;
@@ -55,8 +47,8 @@ export function initMemberBrawlDialog({
     if(cacheLabel)cacheLabel.textContent=data.type==='complete'?'飞船资源已缓存':data.type==='error'?data.message:data.total?`准备资源 ${Math.round(data.loaded/data.total*100)}% · ${data.loaded} / ${data.total}`:'正在检查本机游戏缓存…';
     if(cacheNote){cacheNote.hidden=data.type==='complete';cacheNote.textContent=data.firstLoad?'首次准备较久，之后优先读取本机缓存。':'正在补齐未缓存资源，已有资源直接读取。';}
   }});
-  let windowMaximized=false, ownsFullscreen=false;
-  let orientationLocked = false, rotateTimer = 0;
+  let windowMaximized=false, ownsFullscreen=false, fullscreenAttempt=0;
+  let landscapeRequested = false, orientationLocked = false, landscapeAttempt = 0;
   const updateDismissControls = () => {
     const dockable = canDock();
     if (minimizeButton) minimizeButton.hidden = !dockable;
@@ -144,32 +136,39 @@ export function initMemberBrawlDialog({
     fitFrame = view?.requestAnimationFrame?.(applyFit) || 0;
     if (!fitFrame) applyFit();
   };
-  const showRotateHint = () => {
-    if (!rotateHint) return;
-    // Stays up until the phone is actually in landscape: the page cannot turn itself on iOS,
-    // and a toast that vanishes after a few seconds reads as "the button did nothing".
-    if (rotateTimer) view.clearTimeout(rotateTimer);
-    rotateTimer = 0;
-    rotateHint.hidden = false;
+  // Rotate the entire iframe owner, not a canvas inside it. The child receives
+  // landscape layout dimensions and the browser maps touch coordinates into its
+  // document, so each game's existing controls keep their own coordinate system.
+  const updateLandscape = () => {
+    const width = visualViewport?.width || view.innerWidth || 0;
+    const height = visualViewport?.height || view.innerHeight || 0;
+    const rotated = landscapeRequested && windowMaximized && height > width;
+    dialog.dataset.landscapeRotated = String(rotated);
+    if (rotated) {
+      dialog.style.setProperty("--game-landscape-width", `${height}px`);
+      dialog.style.setProperty("--game-landscape-height", `${width}px`);
+      dialog.style.setProperty("--game-landscape-left", `${(visualViewport?.offsetLeft || 0) + width / 2}px`);
+      dialog.style.setProperty("--game-landscape-top", `${(visualViewport?.offsetTop || 0) + height / 2}px`);
+    } else {
+      for (const name of ["width", "height", "left", "top"]) dialog.style.removeProperty(`--game-landscape-${name}`);
+    }
+    landscapeButton?.setAttribute("aria-pressed", String(landscapeRequested));
+    landscapeButton?.setAttribute("aria-label", landscapeRequested ? "还原游戏方向" : "横屏");
+    landscapeButton?.setAttribute("title", landscapeRequested ? "还原游戏方向" : "横屏切换");
   };
   const unlockLandscape = () => {
-    if (!orientationLocked) return;
-    orientationLocked = false;
-    landscapeButton?.setAttribute("aria-pressed", "false");
-    try { view.screen?.orientation?.unlock?.(); } catch { /* Not supported. */ }
-  };
-  // A phone has no landscape switch of its own: fullscreen is the way in, and
-  // Android's orientation lock takes it the rest of the way. iOS cannot lock, so
-  // it gets a rotate hint instead of a silent no-op.
-  const lockLandscape = async () => {
-    const orientation = view.screen?.orientation;
-    if (orientation?.lock && root.fullscreenElement) {
-      try { await orientation.lock("landscape"); orientationLocked = true; landscapeButton?.setAttribute("aria-pressed", "true"); return; } catch { /* Fall through to the hint. */ }
+    ++landscapeAttempt;
+    landscapeRequested = false;
+    if (orientationLocked) {
+      orientationLocked = false;
+      try { view.screen?.orientation?.unlock?.(); } catch { /* Not supported. */ }
     }
-    if (view.matchMedia?.("(orientation: portrait)")?.matches) showRotateHint();
+    updateLandscape();
   };
   const setMaximized = (value) => {
     windowMaximized=value;
+    updateLandscape();
+    updateDismissControls();
     dialog.dataset.windowMaximized=String(value);
     fullscreenButton?.setAttribute("aria-pressed",String(value));
     fullscreenButton?.querySelector("svg path")?.setAttribute("d",value?"M8 8h12v12H8ZM4 16V4h12v4":"M5 5h14v14H5Z");
@@ -178,33 +177,52 @@ export function initMemberBrawlDialog({
     requestFit();
   };
   const leaveFullscreen = () => {
-    if(!windowMaximized && !ownsFullscreen)return;
+    ++fullscreenAttempt;
     unlockLandscape();
+    if(!windowMaximized && !ownsFullscreen)return;
     setMaximized(false);
     if(ownsFullscreen && root.fullscreenElement)void root.exitFullscreen?.().catch(()=>{});
     ownsFullscreen=false;
   };
-  // Landscape has its own button next to fullscreen: iOS has no lock API, so there the
-  // button only shows the rotate hint, while Android locks the screen for real.
   const toggleLandscape = async () => {
     if (state !== "expanded" || !activeGame) return;
-    if (orientationLocked) { leaveFullscreen(); return; }
+    if (landscapeRequested) { leaveFullscreen(); return; }
+    landscapeRequested = true;
+    const attempt = ++landscapeAttempt;
     if (!windowMaximized) await toggleFullscreen();
-    await lockLandscape();
+    else { updateLandscape(); updateDismissControls(); requestFit(); }
+    if (attempt !== landscapeAttempt || state !== "expanded" || !landscapeRequested) return;
+    // Native locking is preferred where available. The rotated layout remains
+    // usable if fullscreen/locking is absent, denied, or leaves the viewport
+    // portrait. A real viewport rotation removes the CSS rotation automatically.
+    const orientation = view.screen?.orientation;
+    if (orientation?.lock && root.fullscreenElement) {
+      try {
+        await orientation.lock("landscape");
+        if (attempt !== landscapeAttempt || !landscapeRequested) {
+          // Do not undo a newer landscape request while this one was pending.
+          if (!landscapeRequested) orientation.unlock?.();
+          return;
+        }
+        orientationLocked = true;
+      } catch { /* Keep the working landscape layout. */ }
+    }
+    updateLandscape(); requestFit();
   };
   const toggleFullscreen = async () => {
     if(state!=="expanded" || !activeGame)return;
     if(windowMaximized){leaveFullscreen();return;}
+    const attempt = ++fullscreenAttempt;
     setMaximized(true);
     // A dialog cannot itself request Fullscreen; keep it in the top layer
     // above the fullscreen document. CSS expansion also works on mobile Safari.
     if(root.documentElement?.requestFullscreen && !root.fullscreenElement){
-      try{await root.documentElement.requestFullscreen();ownsFullscreen=true;if(state!=="expanded")leaveFullscreen();}
+      try{await root.documentElement.requestFullscreen();ownsFullscreen=true;if(attempt!==fullscreenAttempt || state!=="expanded" || !windowMaximized)leaveFullscreen();}
       catch{/* Element fullscreen is unavailable: retain the expanded window. */}
     }
   };
   const onFullscreenChange = () => {
-    if(ownsFullscreen && !root.fullscreenElement){ownsFullscreen=false;setMaximized(false);unlockLandscape();}
+    if(ownsFullscreen && !root.fullscreenElement){ownsFullscreen=false;unlockLandscape();setMaximized(false);}
     requestFit();
   };
   const minimize = () => {
@@ -304,6 +322,7 @@ export function initMemberBrawlDialog({
     frame.contentWindow.postMessage({ source: "gvy.ship-battle", version: 1, type: "command", command: "set-members", members: shipMembers, firstLoad:shipCache.isFirstLoad() }, view.location.origin);
   };
   const onViewportResize = () => {
+    updateLandscape();
     updateDismissControls();
     if (state === "docked" && !canDock()) open();
     else requestFit();
@@ -325,7 +344,8 @@ export function initMemberBrawlDialog({
   fullscreenButton?.addEventListener("click", toggleFullscreen);
   landscapeButton?.addEventListener("click", toggleLandscape);
   root.addEventListener?.("fullscreenchange",onFullscreenChange);
-  landscapeQuery?.addEventListener?.("change", onOrientation);
+  visualViewport?.addEventListener?.("resize", onViewportResize, { passive: true });
+  visualViewport?.addEventListener?.("scroll", onViewportResize, { passive: true });
   endButton?.addEventListener("click", close);
   frame.addEventListener("load", requestFit);
   dialog.addEventListener("click", onBackdropClick);
@@ -358,8 +378,8 @@ export function initMemberBrawlDialog({
       dialog.removeEventListener("close", onNativeClose);
       view?.removeEventListener?.("resize", onViewportResize);
       view?.removeEventListener?.("message", onMessage);
-      landscapeQuery?.removeEventListener?.("change", onOrientation);
-      if (rotateTimer) view.clearTimeout(rotateTimer);
+      visualViewport?.removeEventListener?.("resize", onViewportResize);
+      visualViewport?.removeEventListener?.("scroll", onViewportResize);
       close();
       shipCache.cleanup();
       cardPreviews.cleanup();
