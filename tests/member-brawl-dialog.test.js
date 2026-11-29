@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { initMemberBrawlDialog } from "../assets/js/member-brawl-dialog.js";
 
-function fixture(search = "") {
+function fixture(search = "", options = {}) {
   const target = () => ({
     listeners: new Map(), attributes: new Map(), dataset: {}, style: { overflow: "", setProperty(k,v) { this[k]=v; }, removeProperty(k) { delete this[k]; } },
     addEventListener(type, listener) { this.listeners.set(type, listener); },
@@ -13,6 +13,9 @@ function fixture(search = "") {
     focus() { this.focused = true; },
   });
   const dialog = target(), frame = target(), viewport = target(), closeButton = target(), minimizeButton=target(), endButton=target(), restoreButton=target(), memberChoice=target(), opener = target(), view = target();
+  const fullscreenButton = target(), landscapeButton = target();
+  fullscreenButton.querySelector = () => null;
+  Object.assign(view, { innerWidth: 390, innerHeight: 844, screen: { orientation: options.orientation || {} } });
   const callbacks = new Map();let serial=0;
   Object.assign(view, {requestAnimationFrame(callback) { callbacks.set(++serial,callback);return serial; },cancelAnimationFrame(id) { callbacks.delete(id); }});
   view.location = { search };
@@ -20,15 +23,17 @@ function fixture(search = "") {
   dialog.showModal = () => { dialog.open = true;dialog.modal=true; };
   dialog.show = () => { dialog.open = true;dialog.modal=false; };
   dialog.close = () => { dialog.open = false;dialog.modal=false; };
-  dialog.querySelector = (selector) => ({"[data-member-brawl-frame]":frame,"[data-member-brawl-viewport]":viewport,"[data-member-brawl-close]":closeButton,"[data-member-brawl-minimize]":minimizeButton,"[data-member-brawl-end]":endButton})[selector];
+  dialog.querySelector = (selector) => ({"[data-member-brawl-frame]":frame,"[data-member-brawl-viewport]":viewport,"[data-member-brawl-close]":closeButton,"[data-member-brawl-minimize]":minimizeButton,"[data-member-brawl-end]":endButton,"[data-member-brawl-fullscreen]":fullscreenButton,"[data-member-brawl-landscape]":landscapeButton})[selector];
   memberChoice.dataset.gameSelect='members';
   dialog.querySelectorAll=selector=>selector==='[data-member-brawl-restore]'?[restoreButton]:selector==='[data-game-select]'?[memberChoice]:[];
   let observer;
   class Observer { constructor(callback) {observer=this;this.callback=callback;}observe(node) {this.observed=node;}disconnect() {this.disconnected=true;} }
   const root={body:{style:{overflow:"auto"}},querySelector:()=>dialog,querySelectorAll:()=>[opener]};
+  root.documentElement = options.fullscreen || {};
+  if (options.fullscreen) options.fullscreen.root = root;
   const controller=initMemberBrawlDialog({root,view,ResizeObserverClass:Observer});
   const flush=()=>{for(const[id,callback]of callbacks){callbacks.delete(id);callback();}};
-  return {root,dialog,frame,viewport,closeButton,minimizeButton,endButton,restoreButton,opener,memberChoice,view,controller,flush,observer};
+  return {fullscreenButton,landscapeButton,root,dialog,frame,viewport,closeButton,minimizeButton,endButton,restoreButton,opener,memberChoice,view,controller,flush,observer};
 }
 
 test("opening is lazy; minimizing and restoring retain the same game viewport and release page scrolling", () => {
@@ -103,4 +108,88 @@ test("the game hub loads no game until selected and cannot keep a hidden battle 
   f.controller.open({currentTarget:f.opener});f.flush();
   assert.equal(f.dialog.dataset.activeGame,'');
   assert.equal(f.frame.getAttribute('src'),null);
+});
+
+
+test("a phone without fullscreen or orientation lock gets landscape and restores its original window", async () => {
+  const f = fixture();
+  f.controller.open();
+  await f.memberChoice.listeners.get("click")({ currentTarget: f.memberChoice });
+  await f.landscapeButton.listeners.get("click")(); f.flush();
+  assert.equal(f.dialog.dataset.landscapeRotated, "true");
+  assert.equal(f.dialog.style["--game-landscape-width"], "844px");
+  assert.equal(f.landscapeButton.getAttribute("aria-pressed"), "true");
+  assert.equal(f.minimizeButton.hidden, true);
+  f.view.innerWidth = 844; f.view.innerHeight = 390;
+  f.view.listeners.get("resize")(); f.flush();
+  assert.equal(f.dialog.dataset.landscapeRotated, "false");
+  assert.equal(f.frame.getAttribute("src"), "./member-brawl.html");
+  f.view.innerWidth = 390; f.view.innerHeight = 844;
+  f.view.listeners.get("resize")(); f.flush();
+  assert.equal(f.dialog.dataset.landscapeRotated, "true");
+  await f.landscapeButton.listeners.get("click")();
+  assert.equal(f.dialog.dataset.landscapeRotated, "false");
+  assert.equal(f.dialog.dataset.windowMaximized, "false");
+  assert.equal(f.landscapeButton.getAttribute("aria-pressed"), "false");
+  assert.equal(f.dialog.style["--game-landscape-width"], undefined);
+  f.controller.cleanup();
+});
+
+test("closing during a pending direction lock cannot reapply landscape or retain a native lock", async () => {
+  let finish, unlocks = 0;
+  const orientation = { lock: () => new Promise(resolve => { finish = resolve; }), unlock: () => unlocks++ };
+  const fullscreen = { async requestFullscreen() { fullscreen.root.fullscreenElement = fullscreen; } };
+  const f = fixture("", { orientation, fullscreen });
+  f.root.exitFullscreen = async () => { f.root.fullscreenElement = null; };
+  f.controller.open();
+  await f.memberChoice.listeners.get("click")({ currentTarget: f.memberChoice });
+  const pending = f.landscapeButton.listeners.get("click")();
+  await Promise.resolve(); await Promise.resolve();
+  f.controller.close();
+  finish(); await pending;
+  assert.equal(unlocks, 1);
+  assert.equal(f.dialog.dataset.windowState, "closed");
+  assert.equal(f.dialog.dataset.landscapeRotated, "false");
+  assert.equal(f.frame.getAttribute("src"), null);
+  f.controller.cleanup();
+});
+
+test("closing while fullscreen is pending exits the late fullscreen result", async () => {
+  let finish;
+  const fullscreen = { requestFullscreen() { return new Promise(resolve => { finish = () => { fullscreen.root.fullscreenElement = fullscreen; resolve(); }; }); } };
+  const f = fixture("", { fullscreen });
+  f.root.exitFullscreen = async () => { f.root.fullscreenElement = null; };
+  f.controller.open();
+  await f.memberChoice.listeners.get("click")({ currentTarget: f.memberChoice });
+  const pending = f.landscapeButton.listeners.get("click")();
+  f.controller.close();
+  finish(); await pending;
+  assert.equal(f.root.fullscreenElement, null);
+  assert.equal(f.dialog.dataset.landscapeRotated, "false");
+  f.controller.cleanup();
+});
+
+
+test("native landscape removes fallback rotation and unlocks on restoring the window", async () => {
+  let locks = 0, unlocks = 0;
+  let f;
+  const orientation = { async lock(value) {
+    assert.equal(value, "landscape"); locks++;
+    f.view.innerWidth = 844; f.view.innerHeight = 390;
+    f.view.listeners.get("resize")();
+  }, unlock() { unlocks++; } };
+  const fullscreen = { async requestFullscreen() { fullscreen.root.fullscreenElement = fullscreen; } };
+  f = fixture("", { orientation, fullscreen });
+  f.root.exitFullscreen = async () => { f.root.fullscreenElement = null; };
+  f.controller.open();
+  await f.memberChoice.listeners.get("click")({ currentTarget: f.memberChoice });
+  await f.landscapeButton.listeners.get("click")();
+  assert.equal(locks, 1);
+  assert.equal(f.dialog.dataset.landscapeRotated, "false");
+  assert.equal(f.landscapeButton.getAttribute("aria-pressed"), "true");
+  await f.fullscreenButton.listeners.get("click")();
+  assert.equal(unlocks, 1);
+  assert.equal(f.dialog.dataset.windowMaximized, "false");
+  assert.equal(f.landscapeButton.getAttribute("aria-pressed"), "false");
+  f.controller.cleanup();
 });

@@ -2,7 +2,9 @@
 
 ## 第三款游戏和共享成绩
 
-像素飞行共用 member-brawl-dialog 的单 iframe。进入后采用大窗口，关闭或返回选择器卸载游戏，释放声音与模拟。选择卡片的短片仍归 game-card-previews 控制器。
+像素飞行共用 member-brawl-dialog 的单 iframe。进入后采用大窗口，关闭或返回选择器卸载游戏，释放声音与模拟。选择卡片的短片仍归 game-card-previews 控制器。三款卡片不提供手动播放/停止按钮。
+
+横屏方向状态也只归 member-brawl-dialog：优先原生方向锁，竖屏可视区以整个窗口旋转和交换尺寸兜底；实际横屏时取消旋转。iframe 内部保持自己的横屏坐标与原生输入映射，不给各游戏另加旋转或输入补丁。退出方向/全屏与卸载时统一清理，异步完成须校验当前请求。
 
 games/pixel-flight/src 是源码，runtime 为对应 Vite 产物，runtime-manifest.json 保存逐文件摘要。官网构建验证源码和运行包后复制。更新游戏执行 npm run game:flight:build，云端复用已校验运行包。
 
