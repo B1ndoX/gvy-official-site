@@ -60,27 +60,89 @@ function scoreKey({ kills, achievedAt, id }) {
     + "." + String(achievedAt).padStart(13, "0") + "." + id;
 }
 
-async function readBody(request) {
-  if (!request.body) return { error: 400 };
-  const reader = request.body.getReader();
-  const buffer = new Uint8Array(MAX_BODY);
-  let length = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (length + value.byteLength > MAX_BODY) {
-        await reader.cancel();
-        return { error: 413 };
-      }
-      buffer.set(value, length);
-      length += value.byteLength;
+function bodySize(text) {
+  return typeof Buffer === "function" && typeof Buffer.byteLength === "function"
+    ? Buffer.byteLength(text, "utf8")
+    : new TextEncoder().encode(text).byteLength;
+}
+
+function concat(chunks, length) {
+  if (chunks.length === 1) return chunks[0];
+  const merged = new Uint8Array(length);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return merged;
+}
+
+// The platform does not always hand a Cloud Function a WHATWG body stream: the
+// 2026-11-29 deployment crashed with "request.body.getReader is not a function"
+// as soon as the origin gate stopped rejecting every POST. Accept every shape it
+// has been observed to use, and never throw out of here.
+async function bodyText(request) {
+  const body = request.body;
+  if (typeof request.text === "function") {
+    try {
+      return await request.text();
+    } catch {
+      // Fall through to the shapes below.
     }
-    return { score: parseScore(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(buffer.subarray(0, length)))) };
+  }
+  if (typeof body === "string") return body;
+  if (body instanceof Uint8Array) return new TextDecoder("utf-8", { fatal: true }).decode(body);
+  if (body && typeof body.getReader === "function") {
+    const reader = body.getReader();
+    const chunks = [];
+    let length = 0;
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (length + value.byteLength > MAX_BODY) return null;
+        chunks.push(value);
+        length += value.byteLength;
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    return new TextDecoder("utf-8", { fatal: true }).decode(concat(chunks, length));
+  }
+  if (body && typeof body[Symbol.asyncIterator] === "function") {
+    const chunks = [];
+    let length = 0;
+    for await (const chunk of body) {
+      const bytes = typeof chunk === "string" ? new TextEncoder().encode(chunk) : chunk;
+      if (length + bytes.byteLength > MAX_BODY) return null;
+      chunks.push(bytes);
+      length += bytes.byteLength;
+    }
+    return new TextDecoder("utf-8", { fatal: true }).decode(concat(chunks, length));
+  }
+  return undefined;
+}
+
+async function readBody(request) {
+  try {
+    const declared = Number(request.headers?.get?.("Content-Length"));
+    if (Number.isFinite(declared) && declared > MAX_BODY) return { error: 413 };
+    const text = await bodyText(request);
+    if (text === null) return { error: 413 };
+    if (typeof text !== "string") {
+      // Leave a record of the shape instead of only a bare 400.
+      console.warn("flight leaderboard unreadable body", {
+        hasText: typeof request.text === "function",
+        body: request.body === null ? "null" : typeof request.body,
+        reader: typeof request.body?.getReader === "function",
+        iterator: typeof request.body?.[Symbol.asyncIterator] === "function",
+      });
+      return { error: 400 };
+    }
+    if (bodySize(text) > MAX_BODY) return { error: 413 };
+    return { score: parseScore(JSON.parse(text)) };
   } catch {
     return { error: 400 };
-  } finally {
-    reader.releaseLock();
   }
 }
 
