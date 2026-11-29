@@ -7,6 +7,8 @@
 - 保留音色的去噪（只动高频，不动包络）：`wake` / `kenney-rescue-canopy` / `empty` 低通 6 kHz；`kenney-roll` / `flight-roll` / `seat` 低通 8 kHz；`hit` / `reload` / `eject` / `missile` / `flight-cannon-tail` 8 kHz 高架 -3 dB；`splash` 7 kHz 高架 -4 dB。实测 `wake` 频谱重心 8038 → 5801 Hz，`splash` 2830 → 2632 Hz，其余音色基本不变。
 - 默认混音按用户指定：总音量 0.2 → **0.5**、音效 0.6 → **0.5**、配乐 0.36 → **0.3**。
 - 手机横屏（含旋转兜底）默认隐藏顶部工具栏与 F 视角提示，只在左上角留一个圆形按钮，点一下展开、再点收起。
+- 触屏设备（`pointer: coarse`）彻底不显示「F 切换视角」提示：手机没有 F 键，视角由底部「视角」键切换。
+- 默认混音再按最新图调整：总音量 0.5、音效 **0.38**、配乐 0.3。
 - 修正发布门禁：`games/pixel-flight/src/assets/.DS_Store` 被算进运行包源摘要，导致 CI 重建校验不一致；删除后重建 manifest。
 - 本地试玩：`http://127.0.0.1:8112/?open=games#fleet-games`，同 Wi-Fi 手机用 `http://192.168.11.116:8112/...`。
 - 250 项站点检查、构建与 570 文件产物审计通过。**未部署**。
