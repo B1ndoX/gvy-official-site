@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { fingerprintAssets } from "./fingerprint-assets.mjs";
 import { validateShipRelease, digests } from "./lib/ship-battle-release.mjs";
 import {shipGameCacheWorker} from './lib/ship-game-cache.mjs';
+import { validatePixelFlight } from "./lib/pixel-flight-release.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const output = resolve(root, "dist");
@@ -69,5 +70,8 @@ await cp(resolve(root, "games/ship-battle/public"), shipOutput, {
 });
 await cp(resolve(root, "games/ship-battle/runtime"), shipOutput, { recursive: true });
 await writeFile(resolve(shipOutput,'cache-worker.js'),await shipGameCacheWorker(await digests(shipOutput)));
+
+await validatePixelFlight(root);
+await cp(resolve(root, "games/pixel-flight/runtime"), resolve(output, "games/pixel-flight"), { recursive: true });
 
 await fingerprintAssets(output);

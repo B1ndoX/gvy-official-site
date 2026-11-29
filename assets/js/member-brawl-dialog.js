@@ -34,11 +34,11 @@ export function initMemberBrawlDialog({
   const cardPreviews=initGameCardPreviews({root:dialog,view});
   const body = root.body;
   const smallScreen = view?.matchMedia?.("(max-width: 600px), (max-height: 440px) and (pointer: coarse)");
-  const canDock = () => !smallScreen?.matches;
+  const canDock = () => activeGame !== "flight" && !smallScreen?.matches;
   let state = "closed", restoreFocus = null, previousBodyOverflow = "", scrollLocked = false;
   let fitFrame = 0, expandedWidth = 960, expandedHeight = 600;
   let activeGame = "", generation = 0, membersSent = false, shipMembers = null;
-  const names = { members: "舰队成员大乱斗", ships: "星际飞船大乱斗" };
+  const names = { members: "舰队成员大乱斗", ships: "星际飞船大乱斗", flight: "像素飞行" };
   const shipCache=createShipGameCache({view,onProgress(data){
     if(cachePanel){cachePanel.hidden=false;cachePanel.dataset.state=data.type;}
     if(cacheBar){cacheBar.max=data.total||1;if(data.total)cacheBar.value=data.loaded;else cacheBar.removeAttribute('value');}
@@ -64,8 +64,8 @@ export function initMemberBrawlDialog({
     frame.hidden = !game;
     frame.title = names[game] || "舰队游戏";
     if (title) title.textContent = names[game] || "舰队大乱斗";
-    if (dockTitle) dockTitle.textContent = names[game] || "舰队大乱斗 · 选择游戏";
-    dialog.setAttribute("aria-label", names[game] || "舰队大乱斗 · 选择游戏");
+    if (dockTitle) dockTitle.textContent = names[game] || "舰队小游戏 · 选择游戏";
+    dialog.setAttribute("aria-label", names[game] || "舰队小游戏 · 选择游戏");
     updateDismissControls();
   };
   const unloadGame = () => {
@@ -226,7 +226,13 @@ export function initMemberBrawlDialog({
       if (token !== generation) return;
       membersSent = false;
       updateGame(game);
-      frame.setAttribute("src", game === "members" ? "./member-brawl.html" : "/games/ship-battle/index.html?embed=1");
+      const routes = {
+        members: "./member-brawl.html",
+        ships: "/games/ship-battle/index.html?embed=1",
+        flight: "/games/pixel-flight/index.html",
+      };
+      if (game === "flight") shipCache.hold();
+      frame.setAttribute("src", routes[game]);
       if (status) status.textContent = "";
       applyFit(); requestFit();
       backButton?.focus?.({ preventScroll: true });

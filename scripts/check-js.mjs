@@ -6,6 +6,7 @@ const root = resolve(new URL("..", import.meta.url).pathname);
 const targets = [
   resolve(root, "assets/js"),
   resolve(root, "edge-functions"),
+  resolve(root, "cloud-functions"),
   resolve(root, "scripts"),
   resolve(root, "tools/gallery-publisher"),
 ];

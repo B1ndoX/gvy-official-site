@@ -22,13 +22,13 @@ test.describe('mobile fleet-game navigation',()=>{
    expect(after).toEqual(before);
    await expect(launch).toBeInViewport({ratio:1});
    await launch.click();
-   await expect(page.locator('[data-game-select]')).toHaveCount(2);
+   await expect(page.locator('[data-game-select]')).toHaveCount(3);
    await expect(page.locator('[data-member-brawl-frame]')).not.toHaveAttribute('src',/.+/);
   }finally{releasePhotos();}
  });
 });
 
-test('the docked chooser fits both game previews as the page changes size', async ({ page }) => {
+test('the docked chooser fits all three game previews as the page changes size', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.locator('[data-member-brawl-open]').evaluate(button => button.click());
@@ -60,12 +60,12 @@ test('the docked chooser fits both game previews as the page changes size', asyn
   await expect(page.locator('[data-member-brawl-frame]')).not.toHaveAttribute('src', /.+/);
   await page.locator('.member-brawl-dock-preview').click();
   await expect(dialog).toHaveAttribute('data-window-state', 'expanded');
-  await expect(page.locator('[data-game-select]')).toHaveCount(2);
+  await expect(page.locator('[data-game-select]')).toHaveCount(3);
   await expect(page.locator('[data-ship-cache]')).toBeVisible();
   for (const viewport of [{ width: 3840, height: 2160 }, { width: 7680, height: 4320 }]) {
     await page.setViewportSize(viewport);
     await expect.poll(() => dialog.evaluate(el => {
-      const subtitle = el.querySelector('.fleet-game-heading p').getBoundingClientRect();
+      const subtitle = el.querySelector('.fleet-game-heading h2').getBoundingClientRect();
       const minimize = el.querySelector('[data-member-brawl-minimize]').getBoundingClientRect();
       return minimize.left - subtitle.right;
     })).toBeGreaterThanOrEqual(8);
@@ -78,7 +78,7 @@ test('one fleet window selects either game, supplies the current roster and unlo
  await page.locator('[data-member-brawl-open]').evaluate(e=>e.click());
  const frame=page.locator('[data-member-brawl-frame]');
  await expect(frame).not.toHaveAttribute('src',/.+/);
- await expect(page.locator('[data-game-select]')).toHaveCount(2);
+ await expect(page.locator('[data-game-select]')).toHaveCount(3);
  await expect.poll(()=>page.locator('[data-game-preview]').evaluateAll(images=>images.every(i=>i.complete&&i.naturalWidth>0))).toBe(true);
  await page.locator('[data-game-select="members"]').click();
  await expect(page.frameLocator('[data-member-brawl-frame]').locator('[data-brawl-start]')).toBeVisible();
