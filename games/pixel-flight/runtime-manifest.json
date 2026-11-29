@@ -1,8 +1,7 @@
 {
   "version": 1,
   "sources": {
-    "src/App.jsx": "f464a1fe65c56e7d3d744c06b16f213ee1b0bb11dc79543bdff01394d3b63348",
-    "src/assets/.DS_Store": "b2e280552cc7088203785a72a25e5a38bb98d4910c2d0532a70c4c5ed702cd73",
+    "src/App.jsx": "42e1f5c0e70c758f4dcff7385a24c93ffe70f12f8dcedebeb51038d2ad6cded7",
     "src/assets/sounds/afterburner.mp3": "235076efb38f366ee38dc6ff36b78d9f98f87dfd453ac3b19df2465e0d94052b",
     "src/assets/sounds/alarm.mp3": "062bb317dbb4c1466d9ed425054671438577e311310edb064712f25d63c9cdbf",
     "src/assets/sounds/blast.mp3": "b893cc2323b11ba918881ee80db653958fccf2c5b1c1045f5d0ef66ccf31994d",
@@ -55,7 +54,7 @@
     "src/input/keybindings.js": "6d5ab68e0408820645ddbba86f0535612ec48f36e38f0b45a495fa37fad1f034",
     "src/main.jsx": "36df5f9d665ece36b58988c934b0eba38f517e7042f62bd0749a006807b6b84a",
     "src/ranking.js": "546d0f8bddb136aeedffab0e67ce8659f20b98b1fb57994b48935ddc44c813d6",
-    "src/shell.css": "7622d0f7125a9263a872dd41ede914e77b96b851ec821a86c4d5844facd54e16",
+    "src/shell.css": "4287dcc8f30f1ab844674c480f2ea2a7fffb7dea849ca0d9df4b5109c20ac356",
     "src/story.json": "cd42fe174b87cb4b31039d362fafeb81e278d425f7b075d7360b49dfbc113b92",
     "src/vendor/components/fighter-jet-eject.tsx": "68fb7f2e6e19216989307c9dec13860e2c4f15656d6724233c0e2734ba90137e",
     "src/vendor/lib/cockpit.ts": "37275c868efdd1f280437e8f79847c6ed90c035860c7897003c5d79da0cf1544",
@@ -83,8 +82,8 @@
     "assets/flight-cannon-Ch3NVig4.mp3": "ccb0b07246299b0231c0b452ee5c357a127c7890e94149c401aca1e4fd3bd089",
     "assets/flight-cannon-tail-BREgTpy5.mp3": "96eb5ef4990bf8f64523bab70d94a20650a26fdc070f481df2be7fdafb617a48",
     "assets/hit-Sum4eSZx.mp3": "2a53e2b02da6a8326fcfafa074bc87ec7190ff4afa138e57a0fa6270c7ca13fc",
-    "assets/index-Dd-NPv9p.js": "a38a72d73426c1f6dfc2671c283707e266013b35991c5e2f32e0e8805eac724c",
-    "assets/index-Ldynvc0K.css": "c53ae1ca192d6ebd6b3977112c41ebcc1c7ac3e2ad160b3309fcc5fb7b7d6c66",
+    "assets/index-BA5OZwLq.css": "355d4f9af155e9454d2e5516b379e36fdb432618201dd71405721bd8fe17a040",
+    "assets/index-DJOdLfmh.js": "f2769ed8e5b8fd43bb0713b7496cc104bd1e60388e3160a8c489ebfb6cb61462",
     "assets/kenney-boost-DE3YF7pu.mp3": "339c45efd8a171b570480c1abffb8fd7bb817484f1f939fa7438dafc52088d99",
     "assets/kenney-eject-DCbfZ_RO.mp3": "9b2df763a5d6bf9149a35e0e162e8397a7d891f78dbfabea530a3e675c4e908f",
     "assets/kenney-manual-thrust-V5OSoPYc.mp3": "766bf0d595cdbee0c4349a2970e3d61b334d0a54338bf23a4c565119dfdf8604",
@@ -107,6 +106,6 @@
     "assets/swish-D5qGQM0D.mp3": "8889df96457a810c6f7e105a1f98abe50a31730041bdc53c4e77acbff1b6191b",
     "assets/wake-CMCHoocs.mp3": "8f353dda184e48230f3c666f23515f259888723d1e63a8aead9a8d7248fd7f6c",
     "assets/wind-BxcWjIK9.mp3": "d5ffa55afa02117246c7b2e4dbd727ffd92ca0c1dbd3c9367fe4d930c236c27c",
-    "index.html": "a6ef31e9137c4eb260555b586d0d5331a2a6dbaea7d09ba43ed347d80d35ffbd"
+    "index.html": "3c71d88496300bc052a2db46bde39164c49fbba4030c66edcb64f90f121deb53"
   }
 }

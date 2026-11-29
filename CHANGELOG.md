@@ -5,7 +5,9 @@
 - 用 REA 抓取 Forge 分享页并比对：30 个原音里 29 个与仓库文件 SHA-256 完全相同（唯一差异是我们此前归一化过的 blast）。GitHub 的 fighter-fly 仓库没有音频。结论：此前抓取没有失真，旧素材就是原作原音。
 - 因此全部回到原音：推进从 `flight-thrust-rocket.mp3` 回退到 `kenney-manual-thrust.mp3`，`blast.mp3` 也恢复 Forge 原件；替代素材全部删除。
 - 保留音色的去噪（只动高频，不动包络）：`wake` / `kenney-rescue-canopy` / `empty` 低通 6 kHz；`kenney-roll` / `flight-roll` / `seat` 低通 8 kHz；`hit` / `reload` / `eject` / `missile` / `flight-cannon-tail` 8 kHz 高架 -3 dB；`splash` 7 kHz 高架 -4 dB。实测 `wake` 频谱重心 8038 → 5801 Hz，`splash` 2830 → 2632 Hz，其余音色基本不变。
-- 默认混音按用户指定的图（0.5 / 0.5 / 0.5）：总音量 0.2 → **0.5**、音效 0.6 → **0.5**、配乐 0.36 → **0.5**。总音量提高 8 dB，音效相对原默认只低 1.6 dB，配乐明显更清楚。
+- 默认混音按用户指定：总音量 0.2 → **0.5**、音效 0.6 → **0.5**、配乐 0.36 → **0.3**。
+- 手机横屏（含旋转兜底）默认隐藏顶部工具栏与 F 视角提示，只在左上角留一个圆形按钮，点一下展开、再点收起。
+- 修正发布门禁：`games/pixel-flight/src/assets/.DS_Store` 被算进运行包源摘要，导致 CI 重建校验不一致；删除后重建 manifest。
 - 本地试玩：`http://127.0.0.1:8112/?open=games#fleet-games`，同 Wi-Fi 手机用 `http://192.168.11.116:8112/...`。
 - 250 项站点检查、构建与 570 文件产物审计通过。**未部署**。
 
