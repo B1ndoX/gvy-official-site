@@ -8,7 +8,7 @@
 // is loaded or played until unlock() is called from such a moment.
 import engineUrl from '../../assets/sounds/engine.mp3'
 import afterburnerUrl from '../../assets/sounds/kenney-boost.mp3'
-import manualThrustUrl from '../../assets/sounds/kenney-manual-thrust.mp3'
+import manualThrustUrl from '../../assets/sounds/flight-thrust-rocket.mp3'
 import windUrl from '../../assets/sounds/wind.mp3'
 import alarmUrl from '../../assets/sounds/flight-altitude-cue.mp3'
 import rollUrl from '../../assets/sounds/kenney-roll.mp3'

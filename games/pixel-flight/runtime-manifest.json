@@ -2,6 +2,7 @@
   "version": 1,
   "sources": {
     "src/App.jsx": "b529a64d3ae6c13d26966ad156819ed87ee75d679b12deb944caa6814a53c136",
+    "src/assets/.DS_Store": "b2e280552cc7088203785a72a25e5a38bb98d4910c2d0532a70c4c5ed702cd73",
     "src/assets/sounds/afterburner.mp3": "235076efb38f366ee38dc6ff36b78d9f98f87dfd453ac3b19df2465e0d94052b",
     "src/assets/sounds/alarm.mp3": "062bb317dbb4c1466d9ed425054671438577e311310edb064712f25d63c9cdbf",
     "src/assets/sounds/blast.mp3": "1133190d04a2eb9b33223a1a02c9d245240a489dcafdefc9f9d90085ff39ec9c",
@@ -16,6 +17,7 @@
     "src/assets/sounds/flight-cannon-tail.mp3": "60c0f7033a62014e3f641a07dacb4acd58bd4f1ec0e96e0b3e845ca689841619",
     "src/assets/sounds/flight-cannon.mp3": "ccb0b07246299b0231c0b452ee5c357a127c7890e94149c401aca1e4fd3bd089",
     "src/assets/sounds/flight-roll.mp3": "2b4132653179b08810b7137c5e67baf04d83c5cf621a1c3723f9f820d223eef2",
+    "src/assets/sounds/flight-thrust-rocket.mp3": "c91235096b6a1711f1e54af019d5611145ac6b5fd6e9bd2e20449a48e8aec34c",
     "src/assets/sounds/flyby.mp3": "46db8a6288bdad0da903a48c243ae519833cfd7a9ea681a233d963bc9808c0ee",
     "src/assets/sounds/gun.mp3": "e582c5252bdce028e4561e0d827b9dc48bb3fd13a53e324da927b453bb854ff2",
     "src/assets/sounds/guntail.mp3": "5353f38abb88373868774e93ac4027c63a7e96c5ab7a58a9db0559028d3d8137",
@@ -64,7 +66,7 @@
     "src/vendor/lib/jet-model.ts": "410c9cb213f815e916ea79fe6ee6a0cd323e2775cb0046cad1e0dd0751438c63",
     "src/vendor/lib/pilot-model.ts": "b461f4ddf7d0e59f3944ffc07ab32ca5f6cb66d2c15d26c87908863993c25f3e",
     "src/vendor/lib/post.ts": "c85dd74766e16406036ac501354de4c6a3e2b77cad83ca7519d14ce903e67e7d",
-    "src/vendor/lib/sound.ts": "8d5d26ea69b0b191baa878f3be373a2e5ac38c07911ea2ccddf77ffc2c8b10f6",
+    "src/vendor/lib/sound.ts": "6b0cf188b8504c0cac3b656135bbefedeb03df2106a11835c8f7fadedbeeb0a5",
     "src/vendor/lib/voxel-sprite.ts": "97da460966592cc4cdb8488b63171eac52162861819c8f9bf6b75e4104acc031",
     "index.html": "03a98e2d531010112395e1c48c8b3a7e77dc6671f77543ecf83c7a6ff6731030",
     "package.json": "6455b3a6c4f3e9fdbf8270db136194e7dbd522e7c2c7496f52a50d5e0ef62639",
@@ -81,12 +83,12 @@
     "assets/flight-altitude-cue-CAO_dZt1.mp3": "05550c15822d29f7da2b701b7249aa0ede91555c1aa657d19be86cfa97756333",
     "assets/flight-cannon-Ch3NVig4.mp3": "ccb0b07246299b0231c0b452ee5c357a127c7890e94149c401aca1e4fd3bd089",
     "assets/flight-cannon-tail-DH6oTAwL.mp3": "60c0f7033a62014e3f641a07dacb4acd58bd4f1ec0e96e0b3e845ca689841619",
+    "assets/flight-thrust-rocket-D2jxkCS7.mp3": "c91235096b6a1711f1e54af019d5611145ac6b5fd6e9bd2e20449a48e8aec34c",
     "assets/hit-Bm_4WmZk.mp3": "57cbc9609beb7397726e20ad73de1d841cd0e90dbfdb0c5a32f221caa2542482",
-    "assets/index-2vqgNa3o.js": "50a762b0d3b77c1c1b0f0da8e3539da97c91c751e08cc76a04abe08915e453a9",
     "assets/index-CIROiQaR.css": "5caefd8f434d56934dd9a81803acade66c786ffd65448b304f1f2e0b53b21388",
+    "assets/index-CwKSqMaP.js": "4fbc9e2507cf4652284f65ba341361f97c723965403fd631941708fbb58bf86e",
     "assets/kenney-boost-DE3YF7pu.mp3": "339c45efd8a171b570480c1abffb8fd7bb817484f1f939fa7438dafc52088d99",
     "assets/kenney-eject-DCbfZ_RO.mp3": "9b2df763a5d6bf9149a35e0e162e8397a7d891f78dbfabea530a3e675c4e908f",
-    "assets/kenney-manual-thrust-V5OSoPYc.mp3": "766bf0d595cdbee0c4349a2970e3d61b334d0a54338bf23a4c565119dfdf8604",
     "assets/kenney-missile-pps-2wd8.mp3": "859b6da3262a862b992d44cbc2a0a8ae84b4767a8b84b197494f74c647daa29a",
     "assets/kenney-rescue-approach-D8wO8THv.mp3": "838be9cc93bccaddef5d70863861c9e057f21ec2e4fd2a75a8ebcaae63ab4a41",
     "assets/kenney-rescue-canopy-D7XYa64p.mp3": "66b3a7eac5f86e2a21bf3683d7e6841178a4ca0b88b40298a693ed8580cfd557",
@@ -106,6 +108,6 @@
     "assets/swish-D5qGQM0D.mp3": "8889df96457a810c6f7e105a1f98abe50a31730041bdc53c4e77acbff1b6191b",
     "assets/wake-BN6jVM7M.mp3": "0b3e7ff0e98b31fc124f39175297fb4c50c26578ba40cfe642f946be90aa6e62",
     "assets/wind-BxcWjIK9.mp3": "d5ffa55afa02117246c7b2e4dbd727ffd92ca0c1dbd3c9367fe4d930c236c27c",
-    "index.html": "4b9f5ef5f49c97ecd65120df16ca54a8eb82be9107e8f975643b7b94b6e8a532"
+    "index.html": "033955329e6ba284015883a2a93a7172829b05434246ecfe7f3619f944763e06"
   }
 }
