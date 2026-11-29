@@ -4,7 +4,7 @@
 
 进入游戏目录依锁文件准备依赖，根目录运行 npm run game:flight:build，再执行原官网构建与产物审计。新运行包和 manifest 一起提交。Cloud Functions 和 @edgeone/pages-blob 随同一项目发布。
 
-排行榜采用平台 Blob。KV 申请于 2026-11-29 提交，仍待审批，当前实现使用 Blob。上线后核对 /api/flight-leaderboard、一次明确的测试成绩提交及另一浏览器读取。
+排行榜采用平台 Blob。KV 申请于 2026-11-29 提交，仍待审批，当前实现使用 Blob。上线后核对 /api/flight-leaderboard、一次明确的测试成绩提交及另一浏览器读取。写入冒烟必须发真实 POST：空对象 `{}` 只验证来源与格式分支并返回 400，合法成绩验证落盘后在 EdgeOne 控制台删除该测试对象；只验 GET 无法发现 2026-11-29 那种“读取正常、全部提交 403”的故障。头部被网关改写或剥离属正常情况，来源校验不得依赖 `request.url`。
 
 本次发布前回退标签为 backup-production-before-pixel-flight-20261129，准确提交9da58bbf4e61e9470934215218f892338cc2b95c。带校验的源码和 dist 归档在本机 Codex/Backups/gvy-official-site 同名目录。回退经正常 PR，保留后续提交。数据库对象独立于静态发布，回退网站不自动清除玩家成绩。
 
