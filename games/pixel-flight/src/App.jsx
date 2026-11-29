@@ -252,7 +252,7 @@ export default function App() {
     } catch { setNotice('未能进入全屏，可以继续在当前窗口游玩。') }
   }
   const hudHidden = touchLandscape && !hudOpen
-  return <main className="flight-shell" ref={rootRef} data-virtual-keys={virtualOn ? 'true' : 'false'} data-hud={hudHidden ? 'hidden' : 'shown'}>
+  return <main className="flight-shell" ref={rootRef} data-virtual-keys={virtualOn ? 'true' : 'false'} data-hud={touchLandscape ? (hudHidden ? 'hidden' : 'shown') : undefined}>
     {touchLandscape && <button type="button" className="flight-hud-toggle" aria-label={hudOpen ? '隐藏界面按钮' : '显示界面按钮'} aria-expanded={hudOpen} aria-controls="flight-toolbar" onClick={() => setHudOpen(open => !open)}><Icon name={hudOpen ? 'close' : 'settings'} /></button>}
     <div className="flight-stage" ref={stageRef} data-paused={String(stopped)}>
       <FighterJetEject key={session} {...visibleValues} bindings={bindings} paused={stopped} ranked={ranked} onSortieScore={saveScore} onSortieEnd={showSortie} />
