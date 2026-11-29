@@ -951,11 +951,11 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
         _jsxs('div', {
 
           className: "pointer-events-none absolute inset-x-0 text-center font-mono uppercase leading-none text-white"       ,
-          style: { top: step ? 'max(30%, 11.5rem)' : '20%', textShadow: '0 1px 0 rgba(0,0,0,.6), 0 0 12px rgba(255,255,255,.5)', animation: 'fj-note 1.7s ease-out forwards' },
+          style: { top: step ? 'max(30%, 11.5rem)' : '20%', fontWeight: 600, textShadow: '0 0 1px #000, 0 1px 2px rgba(0,0,0,.92), 0 2px 7px rgba(0,0,0,.75)', animation: 'fj-note 1.7s ease-out forwards' },
           'aria-live': "polite",
  children: [
           _jsx('p', { className: "text-[14px] tracking-[0.32em]" , children: note.text})
-          , note.sub && _jsx('p', { className: "mt-2 text-[10px] tracking-[0.2em] text-white/80"   , children: note.sub})
+          , note.sub && _jsx('p', { className: "mt-2 text-[11px] tracking-[0.18em] text-white"   , children: note.sub})
           , _jsx('style', { children: '@keyframes fj-note{0%{opacity:0;transform:scale(1.5)}8%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}@media (prefers-reduced-motion: reduce){@keyframes fj-note{0%,80%{opacity:1}100%{opacity:0}}}'})
         ]}, note.n)
       )
