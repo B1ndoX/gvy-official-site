@@ -20,17 +20,19 @@
     "verify:edgeone": "npm run check:node && GVY_SKIP_MEDIA_METADATA=1 npm run test:site && npm run check:js && npm run build && npm run check:dist",
     "verify:site": "npm run check:node && npm run test:site && npm run check:js && npm run build && npm run check:dist",
     "verify": "npm run verify:site && npm run gallery:publisher:test && npm run gallery:publisher:build",
-    "check:node": "node scripts/check-node.mjs"
+    "check:node": "node scripts/check-node.mjs",
+    "game:flight:build": "node scripts/build-pixel-flight.mjs"
   },
   "dependencies": {
+    "@edgeone/pages-blob": "0.0.19",
     "busboy": "^1.6.0",
     "gsap": "3.15.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^6.0.5",
     "@playwright/test": "1.62.1",
+    "@vitejs/plugin-react": "^6.0.5",
     "vite": "^8.2.1"
   },
   "overrides": {

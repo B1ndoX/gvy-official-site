@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import onRequest, { handleFlightLeaderboard } from "../edge-functions/api/flight-leaderboard.js";
+import { handleFlightLeaderboard } from "../cloud-functions/api/flight-leaderboard.js";
 
 const url = "https://www.gvyvoyagers.vip/api/flight-leaderboard";
 const origin = new URL(url).origin;
@@ -24,11 +24,11 @@ function mockStorage({ hideKeys = false } = {}) {
   const storage = new Map();
   return {
     storage,
-    async put(key, value) { storage.set(key, value); },
+    async set(key, value) { storage.set(key, value); },
     async get(key) { return storage.has(key) ? JSON.parse(storage.get(key)) : null; },
-    async list({ limit, cursor }) {
-      const entries = hideKeys ? [] : [...storage.keys()].sort().filter(key => !cursor || key >= cursor);
-      return { keys: entries.slice(0, limit).map(key => ({ key })), complete: entries.length <= limit, cursor: entries[limit] };
+    async list() {
+      const entries = hideKeys ? [] : [...storage.keys()];
+      return { blobs: entries.map(key => ({ key })) };
     },
   };
 }
@@ -75,6 +75,6 @@ test("unauthorized browser origin, malformed data, and missing storage fail with
   assert.equal((await handleFlightLeaderboard(post({ ...score, kills: -1 }), kv)).status, 400);
   assert.equal((await handleFlightLeaderboard(post({ ...score, pilot: "🚀".repeat(500) }), kv)).status, 413);
   assert.equal((await handleFlightLeaderboard(new Request(url, { method: "DELETE" }), kv)).status, 405);
-  assert.equal((await onRequest({ request: new Request(url) })).status, 503);
+  assert.equal((await handleFlightLeaderboard(new Request(url), null)).status, 503);
   assert.equal(kv.storage.size, 0);
 });

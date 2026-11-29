@@ -1,0 +1,81 @@
+.game-settings-backdrop { position:absolute; inset:0; z-index:90; border:0; background:#020a17a6; backdrop-filter:blur(3px); cursor:default; }
+.game-settings { position:absolute; z-index:100; inset:50% auto auto 50%; translate:-50% -50%; width:min(1040px,calc(100% - 48px)); height:min(700px,calc(100dvh - 48px)); display:flex; flex-direction:column; background:#0b1422f7; border:1px solid #50677d; border-radius:6px; box-shadow:0 24px 90px #0008; overflow:hidden; color:#edf3fa; }
+.game-settings :is(button,input) { font:inherit; }
+.game-settings-header { flex:none; display:flex; align-items:center; justify-content:space-between; min-height:96px; padding:18px 26px; border-bottom:1px solid #364c62; box-sizing:border-box; }
+.game-settings-header h1 { margin:0; font-size:28px; font-weight:650; letter-spacing:.02em; }
+.game-settings-header p { margin:5px 0 0; color:#aebdcd; font-size:13px; }
+.game-settings-header>button { width:42px; height:42px; display:grid; place-items:center; border:0; background:none; color:#eaf4ff; cursor:pointer; }
+.game-settings-header svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.8; }
+.game-settings-body { display:flex; flex:1; min-height:0; }
+.game-settings-nav { flex:none; width:208px; padding:16px 0; border-right:1px solid #364c62; overflow:auto; }
+.game-settings-nav button { position:relative; display:block; width:100%; min-height:56px; padding:14px 22px; text-align:left; border:0; border-bottom:1px solid #263c51; color:#c3cfdd; background:transparent; font-size:16px; cursor:pointer; white-space:nowrap; }
+.game-settings-nav button[aria-current] { color:#fff; background:#1a3044; }
+.game-settings-nav button[aria-current]::before { content:''; position:absolute; top:10px; bottom:10px; left:8px; width:4px; border-radius:2px; background:#a5d9f3; }
+.game-settings-nav button:hover { background:#172b3e; }
+.game-settings-main { display:flex; flex-direction:column; min-width:0; min-height:0; flex:1; }
+.game-settings-heading { flex:none; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:18px 24px 14px; }
+.game-settings-heading h2 { font-size:21px; font-weight:600; margin:0 0 6px; }
+.game-settings-heading p { margin:0; font-size:12px; line-height:1.6; color:#afbdcc; }
+.game-settings-heading input { width:124px; flex:none; min-width:0; height:34px; box-sizing:border-box; padding:6px 9px; border:1px solid #3c5369; border-radius:4px; color:#eaf5ff; background:#08111d; font-size:12px; }
+.game-settings-scroll { min-height:0; flex:1; overflow-y:auto; overscroll-behavior:contain; padding:0 24px 20px; scrollbar-width:thin; scrollbar-color:#7daac0 #0b1422; }
+.game-keybindings-head,.game-keybinding { display:grid; grid-template-columns:minmax(0,1fr) 122px 122px; gap:16px; align-items:center; }
+.game-keybindings-head { min-height:34px; background:#1b3044; padding:0 12px; color:#dceaf7; font-size:13px; }
+.game-keybindings-head span:not(:first-child) { text-align:center; }
+.game-keybinding { min-height:43px; padding:5px 12px; box-sizing:border-box; border-bottom:1px solid #2b4054; font-size:13px; }
+.game-keybinding small { display:block; margin-top:3px; color:#96aabe; font-size:10px; }
+.game-keybinding button { justify-self:center; width:100px; min-height:29px; padding:4px 6px; border:1px solid #9cb1c5; border-radius:4px; color:#f4f8fc; background:#0c1724; font-size:13px; cursor:pointer; }
+.game-keybinding button:hover,.game-keybinding button.is-listening { background:#203e53; border-color:#b7e6ff; }
+.game-keybinding button.is-listening { box-shadow:0 0 0 2px #a5d9f329; }
+.game-settings-tip { color:#adbdce; font-size:12px; line-height:1.75; margin:16px 0 0; }
+.game-binding-message { padding:10px 12px; background:#20374a; color:#cae8fa; font-size:12px; line-height:1.7; border-left:2px solid #9dcde6; }
+.game-setting-group h3 { margin:20px 0 7px; color:#b8c9db; font-size:13px; font-weight:550; }
+.game-settings .flight-setting { min-height:48px; padding:10px 0; gap:14px; border-bottom:1px solid #21374b; box-sizing:border-box; }
+.game-settings .flight-setting-label { font-size:13px; }
+.game-settings .flight-setting--slider { flex-wrap:nowrap; }
+.game-settings .flight-setting--slider .flight-setting-label { flex:1; }
+.game-settings .flight-range-row { width:52%; }
+.game-settings .flight-number { height:32px; font-size:12px; }
+.game-settings .flight-segmented button { min-height:30px; min-width:48px; font-size:11px; }
+.game-settings-footer { flex:none; display:flex; justify-content:space-between; align-items:center; gap:18px; min-height:76px; padding:14px 24px; box-sizing:border-box; border-top:1px solid #364c62; }
+.game-settings-footer>div:first-child { color:#b8c6d6; font-size:12px; }
+.game-settings-actions { display:flex; flex:none; gap:12px; }
+.game-settings-actions button { min-height:38px; border:1px solid #b3cadc; border-radius:4px; padding:8px 15px; background:transparent; color:#edf4fa; font-size:13px; cursor:pointer; }
+.game-settings-actions .game-settings-return { background:#a5d9f3; border-color:#a5d9f3; color:#0b1c29; font-weight:600; }
+.game-settings-footer .game-reset-all { display:block; margin-top:4px; padding:0; border:0; background:none; font-size:11px; color:#8fa6bc; text-decoration:underline; cursor:pointer; }
+.game-settings :is(button,input):focus-visible { outline:2px solid #a5d9f3; outline-offset:2px; }
+@media(max-width:760px) {
+ .game-settings { width:calc(100% - 20px); height:calc(100dvh - 24px); }
+ .game-settings-nav { width:155px; }
+ .game-settings-nav button { font-size:13px; padding-left:18px; }
+ .game-settings-heading { padding:16px; }
+ .game-settings-scroll { padding:0 16px 16px; }
+ .game-keybindings-head,.game-keybinding { grid-template-columns:minmax(0,1fr) 80px 80px; gap:8px; padding-left:8px; padding-right:8px; }
+ .game-keybinding button { width:74px; }
+ .game-settings-footer { padding:12px 16px; }
+ .game-settings-heading input { width:100px; }
+}
+@media(max-width:600px) {
+ .game-settings { width:calc(100% - 12px); height:calc(100dvh - 12px); }
+ .game-settings-header { min-height:78px; padding:12px 16px; }
+ .game-settings-header h1 { font-size:23px; }
+ .game-settings-header p { font-size:11px; }
+ .game-settings-body { flex-direction:column; }
+ .game-settings-nav { display:flex; width:auto; padding:0; min-height:43px; overflow-x:auto; border-right:0; border-bottom:1px solid #364c62; }
+ .game-settings-nav button { width:auto; min-height:43px; padding:11px 14px; font-size:12px; border-bottom:0; }
+ .game-settings-nav button[aria-current]::before { top:auto; bottom:0; left:12px; right:12px; height:2px; width:auto; }
+ .game-settings-heading { gap:8px; padding:14px 12px; }
+ .game-settings-heading h2 { font-size:18px; }
+ .game-settings-heading p { font-size:10px; }
+ .game-settings-heading input { width:86px; font-size:11px; }
+ .game-settings-scroll { padding:0 12px 16px; }
+ .game-keybindings-head,.game-keybinding { grid-template-columns:minmax(0,1fr) 67px 67px; gap:6px; padding-left:3px; padding-right:3px; font-size:12px; }
+ .game-keybinding { min-height:48px; }
+ .game-keybinding button { width:62px; min-height:34px; font-size:11px; }
+ .game-keybindings-head { font-size:11px; }
+ .game-settings-footer { gap:10px; flex-wrap:wrap; padding:10px 12px; }
+ .game-settings-footer>div:first-child { font-size:10px; }
+ .game-settings-actions { gap:8px; margin-left:auto; }
+ .game-settings-actions button { padding:7px 10px; min-height:36px; font-size:12px; }
+ .game-settings .flight-range-row { width:48%; }
+}
+@media(max-height:480px) { .game-settings { height:calc(100dvh - 12px); } .game-settings-header { min-height:62px; padding:9px 18px; } .game-settings-header h1 { font-size:22px; } .game-settings-header p { display:none; } .game-settings-footer { min-height:56px; padding-block:8px; } .game-settings-heading { padding-block:10px; } }

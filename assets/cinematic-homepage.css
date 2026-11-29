@@ -2912,3 +2912,79 @@ noscript {
 
 .member-brawl-game-toolbar [data-game-back],.member-brawl-game-toolbar [data-game-back]:focus-visible{border:0;outline:none;box-shadow:none;background:none}
 .member-brawl-game-toolbar [data-game-back]:focus-visible{text-decoration:underline;text-underline-offset:4px}
+
+/* Three-game chooser and the manual teaser control. */
+[data-game-card="flight"] video { image-rendering: pixelated; }
+.fleet-game-card > .flight-teaser-toggle {
+  display: none;
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  z-index: 2;
+  width: auto;
+  min-height: 30px;
+  padding: 3px 8px;
+  border: 1px solid #7193a964;
+  border-radius: 4px;
+  font-size: 11px;
+}
+.flight-teaser-toggle[aria-pressed="false"] .flight-teaser-stop,
+.flight-teaser-toggle[aria-pressed="true"] .flight-teaser-start { display: none; }
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .member-brawl-dialog[data-window-state="expanded"] .fleet-game-card > .flight-teaser-toggle { display: block; }
+}
+@media (min-width: 840px) {
+  .member-brawl-dialog[data-window-state="expanded"][data-active-game=""] {
+    --arena-window-width: min(1440px, calc(100vw - 64px));
+  }
+  .member-brawl-dialog[data-window-state="expanded"] .fleet-game-grid {
+    grid-template-columns: repeat(3,minmax(0,1fr));
+  }
+}
+
+@media (max-width: 839px) {
+  .member-brawl-dialog[data-window-state="expanded"] .fleet-game-grid {
+    grid-template-columns: minmax(0,1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .member-brawl-dialog[data-window-state="expanded"][data-active-game=""] .fleet-game-card {
+    padding: 11px;
+  }
+  .member-brawl-dialog[data-window-state="expanded"][data-active-game=""] .fleet-game-launch {
+    gap: 7px;
+  }
+  .member-brawl-dialog[data-window-state="expanded"][data-active-game=""] .fleet-game-media {
+    aspect-ratio: 3.25 / 1;
+  }
+  .member-brawl-dialog[data-window-state="expanded"][data-active-game=""] .fleet-game-enter {
+    min-height: 32px;
+  }
+}
+
+.member-brawl-dialog[data-window-state="docked"][data-active-game=""] .fleet-game-grid {
+  grid-template-columns: minmax(0,1fr);
+}
+.member-brawl-dialog[data-window-state="docked"][data-active-game=""] .fleet-game-card {
+  padding: 6px 9px;
+}
+.member-brawl-dialog[data-window-state="docked"][data-active-game=""] .fleet-game-launch {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.member-brawl-dialog[data-window-state="docked"][data-active-game=""] .fleet-game-media {
+  order: -1;
+  width: clamp(70px,6vw,144px);
+}
+.member-brawl-dialog[data-window-state="docked"][data-active-game=""] .fleet-game-card-copy {
+  min-width: 0;
+}
+
+@media (min-width: 601px) and (min-height: 441px) {
+  .member-brawl-dialog[data-window-state="expanded"][data-active-game="flight"]:not([data-window-maximized="true"]) {
+    --arena-window-width: min(1320px, calc(100vw - 48px));
+    --arena-window-height: min(820px, calc(100dvh - 40px));
+  }
+}

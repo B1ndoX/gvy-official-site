@@ -1,7 +1,8 @@
+import { getStore } from "@edgeone/pages-blob";
+
 const ENTRY_PREFIX = "score.";
 const MAX_KILLS = 9999;
 const TOP_COUNT = 10;
-const PAGE_SIZE = 24;
 const MAX_BODY = 1024;
 const SORTIE_ID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
@@ -49,23 +50,19 @@ async function readBody(request) {
   }
 }
 
-async function topScores(kv, submitted) {
+async function topScores(store, submitted) {
+  const { blobs } = await store.list({ prefix: ENTRY_PREFIX, consistency: "strong" });
+  const keys = blobs.map(entry => entry.key).sort();
   const scores = new Map();
-  let cursor;
-  // Lexicographic keys put high scores first. Distinct sorties write different KV keys.
-  while (scores.size < TOP_COUNT) {
-    const page = await kv.list({ limit: PAGE_SIZE, ...(cursor ? { cursor } : {}) });
-    const keys = page.keys.map(entry => entry.key).filter(key => key.startsWith(ENTRY_PREFIX));
-    const records = await Promise.all(keys.map(key => kv.get(key, { type: "json" })));
+  // Fetch bounded batches until the first ten unique sorties are available.
+  for (let offset = 0; offset < keys.length && scores.size < TOP_COUNT; offset += 24) {
+    const batch = keys.slice(offset, offset + 24);
+    const records = await Promise.all(batch.map(key => store.get(key, { type: "json", consistency: "strong" })));
     for (const [index, value] of records.entries()) {
       const score = parseScore(value);
-      if (score && scoreKey(score) === keys[index] && !scores.has(score.id)) scores.set(score.id, score);
+      if (score && scoreKey(score) === batch[index] && !scores.has(score.id)) scores.set(score.id, score);
     }
-    if (page.complete) break;
-    if (!page.cursor || page.cursor === cursor) throw new Error("Invalid KV cursor");
-    cursor = page.cursor;
   }
-  // A just-written score may not have reached the node serving the key listing yet.
   const prior = submitted && scores.get(submitted.id);
   if (submitted && (!prior || scoreKey(submitted) <= scoreKey(prior))) scores.set(submitted.id, submitted);
   return [...scores.values()].sort((left, right) => {
@@ -93,7 +90,7 @@ export async function handleFlightLeaderboard(request, kv) {
   }
   if (!kv) return json({ error: "unavailable" }, 503);
   try {
-    if (submitted) await kv.put(scoreKey(submitted), JSON.stringify(submitted));
+    if (submitted) await kv.set(scoreKey(submitted), JSON.stringify(submitted));
     return json({ scores: await topScores(kv, submitted), verification: "player-submitted" });
   } catch {
     return json({ error: "unavailable" }, 503);
@@ -101,6 +98,5 @@ export async function handleFlightLeaderboard(request, kv) {
 }
 
 export default function onRequest({ request }) {
-  const kv = typeof FLIGHT_LEADERBOARD === "undefined" ? null : FLIGHT_LEADERBOARD;
-  return handleFlightLeaderboard(request, kv);
+  return handleFlightLeaderboard(request, getStore({ name: "flight-leaderboard", consistency: "strong" }));
 }

@@ -1,5 +1,14 @@
 # GVY 官网生产运行手册
 
+## 像素飞行发布和排行榜
+
+进入游戏目录依锁文件准备依赖，根目录运行 npm run game:flight:build，再执行原官网构建与产物审计。新运行包和 manifest 一起提交。Cloud Functions 和 @edgeone/pages-blob 随同一项目发布。
+
+排行榜采用平台 Blob。KV 申请于 2026-11-29 提交，仍待审批，当前实现使用 Blob。上线后核对 /api/flight-leaderboard、一次明确的测试成绩提交及另一浏览器读取。
+
+本次发布前回退标签为 backup-production-before-pixel-flight-20261129，准确提交9da58bbf4e61e9470934215218f892338cc2b95c。带校验的源码和 dist 归档在本机 Codex/Backups/gvy-official-site 同名目录。回退经正常 PR，保留后续提交。数据库对象独立于静态发布，回退网站不自动清除玩家成绩。
+
+
 部署进行中（2026-11-02）：用户已明确授权部署，发布候选来自feat/executive-hangar-clock-20261102；当前正式仍PR29/main7302cc4，等待受保护CI、合并及EdgeOne正式核验。下方预览限制为授权之前状态；最终上线状态会在现有交接顶部补齐。
 
 ## 行政机库时钟：仅本地预览，等待用户确认（2026-11-02）

@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { assetDigest, codeReferences, codeReferenceTarget } from "./fingerprint-assets.mjs";
 import { validateRosterAssets } from "./lib/rsi-members.mjs";
 import { validatePublishedShipGame } from "./lib/ship-battle-release.mjs";
+import { validatePixelFlight } from "./lib/pixel-flight-release.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const output = resolve(root, "dist");
@@ -61,6 +62,7 @@ function collectMarkupReferences(source) {
 const files = await walk(output);
 await validateRosterAssets(output);
 await validatePublishedShipGame(root, output);
+await validatePixelFlight(root, output);
 const builtHome = await readFile(resolve(output, "index.html"), "utf8");
 const edgeConfig = JSON.parse(await readFile(resolve(root, "edgeone.json"), "utf8"));
 const csp = edgeConfig.headers.find((rule) => rule.source === "/*").headers
@@ -92,7 +94,7 @@ for (const file of files) {
   const source = await readFile(file, "utf8");
   // The embedded game's entire output is checked byte-for-byte above. Its
   // Vite content-hashed module graph must not receive a second URL rewriter.
-  const viteOwned = relative(output, file).replaceAll("\\", "/").startsWith("games/ship-battle/");
+  const viteOwned = /^games\/(?:ship-battle|pixel-flight)\//.test(relative(output, file).replaceAll("\\", "/"));
   for (const { url } of viteOwned ? [] : codeReferences(source, file)) {
     const target = codeReferenceTarget(output, file, url);
     const digest = assetDigest(await readFile(target, "utf8"));
