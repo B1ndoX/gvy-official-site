@@ -184,7 +184,20 @@ export function createSound() {
     over = presence
     mix = limit
     limit.connect(master)
-    master.connect(c.destination)
+    // Last line of defence: a gentle soft clip, transparent below -3 dB, so a stack of
+    // explosions at full volume bends instead of cutting into hard digital edges.
+    const guard = c.createWaveShaper()
+    const guardCurve = new Float32Array(2049)
+    for (let i = 0; i < guardCurve.length; i++) {
+      const x = (i / (guardCurve.length - 1)) * 2 - 1
+      const a = Math.abs(x)
+      const y = a <= 0.7 ? a : 0.7 + 0.3 * Math.tanh((a - 0.7) / 0.3)
+      guardCurve[i] = Math.sign(x) * y
+    }
+    guard.curve = guardCurve
+    guard.oversample = '2x'
+    master.connect(guard)
+    guard.connect(c.destination)
     muffle = c.createBiquadFilter()
     muffle.type = 'lowpass'
     muffle.frequency.value = 18000
