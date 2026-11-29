@@ -6,6 +6,10 @@
 
 HTTP 局域网预览的服务响应不得带 `upgrade-insecure-requests` 或 HSTS，否则非 localhost 地址会把资源发到不存在的 HTTPS 服务。生产配置仍保留这些头；预览服务器保留其他 CSP 和缓存约束。提供试玩链接前，必须以完整 LAN 地址在浏览器中检查样式/图片/模块、打开游戏，不以 localhost 或 HTML 200 代替。
 
+## 音效与手机 HUD 发布核对（2026-11-30）
+
+提交前先在一个干净克隆里跑 `validatePixelFlight`：`games/pixel-flight/src` 下的 `.DS_Store` 等未跟踪文件会被算进运行包源摘要，造成 CI 报 `Rebuild changed pixel flight sources`，本机却通过。部署后核对：游戏包哈希与本地一致、`wake` 音频频谱重心约 5800 Hz（去噪版）、默认值 0.5/0.38/0.3、手机横屏默认无工具栏与 F 提示且左上角按钮可开合。
+
 ## 像素飞行发布和排行榜
 
 进入游戏目录依锁文件准备依赖，根目录运行 npm run game:flight:build，再执行原官网构建与产物审计。新运行包和 manifest 一起提交。Cloud Functions 和 @edgeone/pages-blob 随同一项目发布。
