@@ -28,7 +28,7 @@ export default function FlightLeaderboard({ ranked, sortie, onClose }) {
     const controller = new AbortController()
     request.current = controller
     setBusy(true)
-    setStatus(score ? '正在提交…' : '正在读取共享榜…')
+    setStatus(score ? '正在提交…' : '正在读取总排行榜…')
     try {
       const options = { cache: 'no-store', signal: controller.signal }
       if (score) {
@@ -44,7 +44,7 @@ export default function FlightLeaderboard({ ranked, sortie, onClose }) {
       if (score) setSubmitted(true)
       setStatus(score ? '战绩已提交。' : '')
     } catch {
-      if (!controller.signal.aborted) setStatus(score ? '暂时无法提交，请稍后重试。' : '当前入口未连接共享榜。')
+      if (!controller.signal.aborted) setStatus(score ? '暂时无法提交，请稍后重试。' : '当前入口未连接总排行榜。')
     } finally {
       if (!controller.signal.aborted) setBusy(false)
     }
@@ -77,7 +77,7 @@ export default function FlightLeaderboard({ ranked, sortie, onClose }) {
       <header><h2 id="flight-rank-title">{sortie ? '出击结束' : '飞行排行榜'}</h2><button type="button" className="flight-rank-close" aria-label={sortie ? '继续飞行' : '关闭排行榜'} onClick={onClose}>×</button></header>
       {sortie ? <>
         <p className="flight-sortie-score">本次击落 <strong>{sortie.kills}</strong> 架敌机</p>
-        <p>进入本机前十。可以留下呼号，也可以跳过。</p>
+        <p>进入最佳纪录前十。可以留下呼号，也可以跳过。</p>
         {!submitted && <form onSubmit={registerSortie}>
           <label htmlFor="flight-pilot">呼号</label>
           <input id="flight-pilot" value={pilot} onChange={e => setPilot(e.target.value)} maxLength={24} required autoComplete="off" autoFocus />
@@ -85,13 +85,13 @@ export default function FlightLeaderboard({ ranked, sortie, onClose }) {
         </form>}
         <div className="flight-sortie-actions">
           <button type="button" onClick={onClose}>{submitted ? '继续救援' : '跳过并继续'}</button>
-          {shared && !submitted && <button type="button" disabled={!pilot.trim() || busy} onClick={shareSortie}>提交共享榜</button>}
+          {shared && !submitted && <button type="button" disabled={!pilot.trim() || busy} onClick={shareSortie}>提交总排行榜</button>}
         </div>
         <p role="status">{status}</p>
       </> : <>
       <div className="flight-rank-tabs" aria-label="榜单来源">
-        <button type="button" aria-pressed={panel === 'local'} onClick={() => setPanel('local')}>本机战绩</button>
-        <button type="button" aria-pressed={panel === 'shared'} onClick={openShared}>共享榜</button>
+        <button type="button" aria-pressed={panel === 'local'} onClick={() => setPanel('local')}>最佳纪录</button>
+        <button type="button" aria-pressed={panel === 'shared'} onClick={openShared}>总排行榜</button>
       </div>
       {panel === 'local' && <p>{ranked ? '按单次出击的击落数排名。教学和自定义空战规则不计入。' : '当前为空战练习设置，恢复默认空战规则后可记录战绩。'}</p>}
       {panel === 'shared' && <p role="status">{status}</p>}
@@ -102,7 +102,7 @@ export default function FlightLeaderboard({ ranked, sortie, onClose }) {
       {panel === 'shared' && shared && best && <form onSubmit={submit}>
         <label htmlFor="flight-pilot">呼号</label>
         <input id="flight-pilot" value={pilot} onChange={e => setPilot(e.target.value)} maxLength={24} required autoComplete="off" />
-        <button type="submit" disabled={busy || !pilot.trim()}>提交本机最佳</button>
+        <button type="submit" disabled={busy || !pilot.trim()}>提交最佳纪录</button>
       </form>}
       </>}
     </section>
