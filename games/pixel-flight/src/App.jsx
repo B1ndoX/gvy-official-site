@@ -18,7 +18,7 @@ function initialVirtualPrefs() {
 }
 const ORIGINAL = { ...story.values }
 // User preferences override the original sound, axis and virtual-controls defaults.
-const DEFAULT_VALUES = { ...ORIGINAL, volume: 0.2, effectsVolume: 0.45, invertY: false, touchControls: 'off', music: true, musicVolume: 0.45 }
+const DEFAULT_VALUES = { ...ORIGINAL, volume: 0.5, effectsVolume: 0.5, invertY: false, touchControls: 'off', music: true, musicVolume: 0.5 }
 const MIX_CONTROLS = [
   { prop: 'effectsVolume', label: '音效音量', control: 'slider', min: 0, max: 1, step: 0.01 },
   { prop: 'music', label: '战斗配乐', control: 'switch' },
