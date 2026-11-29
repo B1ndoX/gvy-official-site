@@ -240,6 +240,30 @@ export default function App() {
   }
   const key = id => bindingLabel(bindings, id)
   const flightKeys = ['up', 'left', 'down', 'right'].map(key).join('')
+  // Long press on the virtual-key toggle opens the draggable layout editor.
+  const holdTimer = useRef(0)
+  const holdFired = useRef(false)
+  const virtualPress = () => ({
+    onPointerDown: event => {
+      if (event.button !== 0) return
+      event.preventDefault()
+      holdFired.current = false
+      clearTimeout(holdTimer.current)
+      holdTimer.current = setTimeout(() => {
+        holdFired.current = true
+        if (!virtualOn) change('touchControls', 'on')
+        window.setTimeout(() => window.dispatchEvent(new Event('gvy-touch-layout-edit')), 60)
+      }, 550)
+    },
+    onPointerUp: () => {
+      clearTimeout(holdTimer.current)
+      if (!holdFired.current) change('touchControls', virtualOn ? 'off' : 'on')
+    },
+    onPointerCancel: () => clearTimeout(holdTimer.current),
+    onPointerLeave: () => clearTimeout(holdTimer.current),
+    onContextMenu: event => event.preventDefault(),
+    onClick: event => { if (event.detail === 0) change('touchControls', virtualOn ? 'off' : 'on') },
+  })
   const pressAction = action => ({
     onPointerDown: event => { if (event.button !== 0) return; event.preventDefault(); action() },
     onClick: event => { if (event.detail === 0) action() },
@@ -262,7 +286,7 @@ export default function App() {
       <button type="button" aria-label={paused ? '继续' : '暂停'} aria-pressed={paused} title={`暂停 / 继续（${key('pause')}）`} {...pressAction(() => setPaused(current => !current))}><Icon name={paused ? 'play' : 'pause'} /><span>{paused ? '继续' : '暂停'}</span></button>
       <button type="button" aria-label="重开" title="重新开始" onClick={restart}><Icon name="restart" /><span>重开</span></button>
       <button type="button" className="flight-fullscreen-toggle" aria-label={fullscreen ? '退出' : '全屏'} title={fullscreen ? '退出全屏' : '全屏'} aria-pressed={fullscreen} onClick={toggleFullscreen}><Icon name="fullscreen" /><span>{fullscreen ? '退出' : '全屏'}</span></button>
-      <button type="button" className="flight-virtual-toggle" aria-label="虚拟按键" title={virtualOn ? '收起虚拟按键' : '展开虚拟按键（手机 / 平板）'} aria-pressed={virtualOn} {...pressAction(() => change('touchControls', virtualOn ? 'off' : 'on'))}><Icon name="gamepad" /><span>虚拟按键</span></button>
+      <button type="button" className="flight-virtual-toggle" aria-label="虚拟按键" title={virtualOn ? '长按自定义按键位置' : '展开虚拟按键（手机 / 平板）'} aria-pressed={virtualOn} {...virtualPress()}><Icon name="gamepad" /><span>虚拟按键</span></button>
       <button type="button" className="flight-rank-toggle" aria-label="排行榜" title="排行榜" aria-haspopup="dialog" onClick={() => { setSettingsOpen(false); setLeaderboardOpen(true) }}><Icon name="trophy" /><span>榜单</span></button>
     </nav>
     <div className="flight-controls-hint" aria-label="中文操作提示">
