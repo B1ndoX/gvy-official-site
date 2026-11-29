@@ -954,8 +954,8 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
           style: { top: step ? 'max(30%, 11.5rem)' : '20%', fontWeight: 600, textShadow: '0 0 1px #000, 0 1px 2px rgba(0,0,0,.92), 0 2px 7px rgba(0,0,0,.75)', animation: 'fj-note 1.7s ease-out forwards' },
           'aria-live': "polite",
  children: [
-          _jsx('p', { className: "text-[14px] tracking-[0.32em]" , children: note.text})
-          , note.sub && _jsx('p', { className: "mt-2 text-[11px] tracking-[0.18em] text-white"   , children: note.sub})
+          _jsx('p', { className: "text-[16px] tracking-[0.32em]" , children: note.text})
+          , note.sub && _jsx('p', { className: "mt-2 text-[12px] tracking-[0.18em] text-white"   , children: note.sub})
           , _jsx('style', { children: '@keyframes fj-note{0%{opacity:0;transform:scale(1.5)}8%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}@media (prefers-reduced-motion: reduce){@keyframes fj-note{0%,80%{opacity:1}100%{opacity:0}}}'})
         ]}, note.n)
       )
