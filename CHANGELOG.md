@@ -1,5 +1,12 @@
 # 开发与发布日志
 
+## 2026-11-29 · 音效质量修复（候选）
+
+- 用户反馈“音质很不好、有时刺耳”。逐文件测量：44 个音效里 14 个是低质量版——9 个 Kenney 采样为 32 kHz / 64 kbps，且生成脚本在 2.0–2.6 kHz 做了低通；4 个自合成采样 32 kHz / 64 kbps；配乐 32 kHz / 56 kbps 立体声。
+- 证据：kenney-boost 在 4 kHz 以上比同源全带宽版低约 23 dB、8 kHz 以上低约 29 dB；A/B 对比与逐文件数据在 `/Users/bindox/Documents/Codex/Previews/flight-audio-quality-20261129/`（报告.md、shipped/、compare/*.wav）。
+- 修复：9 个 Kenney 采样从 44.1 kHz OGG 母带重做（低通改 12/16 kHz、44.1 kHz / 128 kbps）；4 个合成采样以 44.1 kHz / 160 kbps 重跑生成脚本；blast 归一到 -1 dBFS。输出端加软削波兜底（-3 dB 以下透明），100% 总音量实测峰值 1.013 → 0.896，削波帧 0。
+- 验证：站点 246 项、68 个 JS、构建与产物审计（570 文件 / 324 引用）通过；运行包总量 2.0 MB。配乐母带不在本机，仍是 56 kbps，待取得原始文件后重编。
+
 ## 2026-11-29 · 共享榜写入 502 修复（请求体形态，候选）
 
 - 403 修复部署后（PR #42 / 52d987e），`POST /api/flight-leaderboard` 变为 `502 FUNCTION_INVOCATION_FAILED: request.body.getReader is not a function`，`GET` 仍 200 空榜：来源关卡已通，暴露出被 403 长期遮住的第二个缺陷。
