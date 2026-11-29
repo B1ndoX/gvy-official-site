@@ -1,19 +1,19 @@
 # 开发与发布日志
 
-## 2026-11-29 · 音效质量修复（候选）
+## 2026-11-29 · 音效质量修复（已合并 bb3ad81）
 
 - 用户反馈“音质很不好、有时刺耳”。逐文件测量：44 个音效里 14 个是低质量版——9 个 Kenney 采样为 32 kHz / 64 kbps，且生成脚本在 2.0–2.6 kHz 做了低通；4 个自合成采样 32 kHz / 64 kbps；配乐 32 kHz / 56 kbps 立体声。
 - 证据：kenney-boost 在 4 kHz 以上比同源全带宽版低约 23 dB、8 kHz 以上低约 29 dB；A/B 对比与逐文件数据在 `/Users/bindox/Documents/Codex/Previews/flight-audio-quality-20261129/`（报告.md、shipped/、compare/*.wav）。
 - 修复：9 个 Kenney 采样从 44.1 kHz OGG 母带重做（低通改 12/16 kHz、44.1 kHz / 128 kbps）；4 个合成采样以 44.1 kHz / 160 kbps 重跑生成脚本；blast 归一到 -1 dBFS。输出端加软削波兜底（-3 dB 以下透明），100% 总音量实测峰值 1.013 → 0.896，削波帧 0。
-- 验证：站点 246 项、68 个 JS、构建与产物审计（570 文件 / 324 引用）通过；运行包总量 2.0 MB。配乐母带不在本机，仍是 56 kbps，待取得原始文件后重编。
+- 发布：PR #44 必需检查通过（含 22 分 23 秒浏览器套件），普通合并为 `bb3ad81e27d02e87e4f16e33fd0f5b1a64b7204a`。22:05:09 线上游戏页切到 `index-DKOzjbJi.js`，`kenney-boost-DE3YF7pu.mp3` 与 `flight-cannon-Ch3NVig4.mp3` 均为 200 且与本地构建 SHA-256 一致，实测 44.1 kHz / 128 与 160 kbps。配乐母带不在本机，仍是 56 kbps，待取得原始文件后重编。
 
-## 2026-11-29 · 共享榜写入 502 修复（请求体形态，候选）
+## 2026-11-29 · 共享榜写入 502 修复（已合并 37b8fbd）
 
 - 403 修复部署后（PR #42 / 52d987e），`POST /api/flight-leaderboard` 变为 `502 FUNCTION_INVOCATION_FAILED: request.body.getReader is not a function`，`GET` 仍 200 空榜：来源关卡已通，暴露出被 403 长期遮住的第二个缺陷。
 - 原因：`readBody()` 假定 `request.body` 是 WHATWG ReadableStream，且 `request.body.getReader()` 写在 `try` 之外；该运行时给的不是这种流，取 reader 直接抛错并冒泡成 502，而不是 400。
 - 修复：读取兼容多形态——`request.text()` 优先，其后 string、Uint8Array/Buffer、WHATWG 流、Node async-iterable；全部逻辑放入 `try`，未知形态返回 400 并记录 hasText/body/reader/iterator，不会再崩成 502。`Content-Length` 超限先拒 413，流式读取仍按 1KB 封顶。
 - 回归：新增“非 WHATWG 流可解析（Buffer / Node stream / string）”“未知形态 400 不崩”“各形态超限 413”三组；该文件 12 项、站点 246 项、68 个 JS 通过；构建与 dist 审计不变（570 文件 / 324 引用）。
-- 待验证：合并部署后 `POST {}` 应为 `400 {"error":"invalid score"}`。
+- 发布：PR #43 合并为 `37b8fbd7d7860b8d6f83045fcb9cdc9fbad1115c`（Ship 检查首轮遇到与本改动无关的压力用例 30 秒超时，原样重跑通过），部署后 `POST {}` 为 `400 {"error":"invalid score"}`，真实成绩提交 200 且 `GET` 可读，跨站仍 403。
 
 ## 2026-11-29 · 共享榜写入 403 修复（已合并 52d987e）
 
