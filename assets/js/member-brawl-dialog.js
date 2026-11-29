@@ -12,6 +12,7 @@ export function initMemberBrawlDialog({
   const viewport = dialog?.querySelector?.("[data-member-brawl-viewport]");
   const closeButton = dialog?.querySelector?.("[data-member-brawl-close]");
   const fullscreenButton = dialog?.querySelector?.("[data-member-brawl-fullscreen]");
+  const landscapeButton = dialog?.querySelector?.("[data-member-brawl-landscape]");
   const minimizeButton = dialog?.querySelector?.("[data-member-brawl-minimize]");
   const endButton = dialog?.querySelector?.("[data-member-brawl-end]");
   const dockHint = dialog?.querySelector?.("[data-game-dock-hint]");
@@ -152,6 +153,7 @@ export function initMemberBrawlDialog({
   const unlockLandscape = () => {
     if (!orientationLocked) return;
     orientationLocked = false;
+    landscapeButton?.setAttribute("aria-pressed", "false");
     try { view.screen?.orientation?.unlock?.(); } catch { /* Not supported. */ }
   };
   // A phone has no landscape switch of its own: fullscreen is the way in, and
@@ -160,7 +162,7 @@ export function initMemberBrawlDialog({
   const lockLandscape = async () => {
     const orientation = view.screen?.orientation;
     if (orientation?.lock && root.fullscreenElement) {
-      try { await orientation.lock("landscape"); orientationLocked = true; return; } catch { /* Fall through to the hint. */ }
+      try { await orientation.lock("landscape"); orientationLocked = true; landscapeButton?.setAttribute("aria-pressed", "true"); return; } catch { /* Fall through to the hint. */ }
     }
     if (view.matchMedia?.("(orientation: portrait)")?.matches) showRotateHint();
   };
@@ -180,6 +182,14 @@ export function initMemberBrawlDialog({
     if(ownsFullscreen && root.fullscreenElement)void root.exitFullscreen?.().catch(()=>{});
     ownsFullscreen=false;
   };
+  // Landscape has its own button next to fullscreen: iOS has no lock API, so there the
+  // button only shows the rotate hint, while Android locks the screen for real.
+  const toggleLandscape = async () => {
+    if (state !== "expanded" || !activeGame) return;
+    if (orientationLocked) { leaveFullscreen(); return; }
+    if (!windowMaximized) await toggleFullscreen();
+    await lockLandscape();
+  };
   const toggleFullscreen = async () => {
     if(state!=="expanded" || !activeGame)return;
     if(windowMaximized){leaveFullscreen();return;}
@@ -190,8 +200,6 @@ export function initMemberBrawlDialog({
       try{await root.documentElement.requestFullscreen();ownsFullscreen=true;if(state!=="expanded")leaveFullscreen();}
       catch{/* Element fullscreen is unavailable: retain the expanded window. */}
     }
-    // On a phone this button is also the landscape switch.
-    if (coarsePointer) await lockLandscape();
   };
   const onFullscreenChange = () => {
     if(ownsFullscreen && !root.fullscreenElement){ownsFullscreen=false;setMaximized(false);unlockLandscape();}
@@ -313,6 +321,7 @@ export function initMemberBrawlDialog({
   closeButton?.addEventListener("click", dismiss);
   minimizeButton?.addEventListener("click", minimize);
   fullscreenButton?.addEventListener("click", toggleFullscreen);
+  landscapeButton?.addEventListener("click", toggleLandscape);
   root.addEventListener?.("fullscreenchange",onFullscreenChange);
   landscapeQuery?.addEventListener?.("change", onOrientation);
   endButton?.addEventListener("click", close);
@@ -338,6 +347,7 @@ export function initMemberBrawlDialog({
       closeButton?.removeEventListener("click", dismiss);
       minimizeButton?.removeEventListener("click", minimize);
       fullscreenButton?.removeEventListener("click", toggleFullscreen);
+      landscapeButton?.removeEventListener("click", toggleLandscape);
       root.removeEventListener?.("fullscreenchange",onFullscreenChange);
       endButton?.removeEventListener("click", close);
       frame.removeEventListener("load", requestFit);

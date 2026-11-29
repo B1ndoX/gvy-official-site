@@ -549,6 +549,15 @@
       <button class="member-brawl-dialog-minimize" type="button" data-member-brawl-minimize aria-label="缩小到右下角" title="缩小到右下角">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18h14" /></svg>
       </button>
+      <button class="member-brawl-dialog-landscape" type="button" data-member-brawl-landscape aria-label="横屏" title="横屏切换" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4.5" y="7" width="9" height="13" rx="2.2"/>
+          <path d="M7.6 9.6h2.8"/>
+          <rect x="14.2" y="12.4" width="6.6" height="8.8" rx="1.9" opacity=".45"/>
+          <path d="M12.6 6.3c2.3-1.9 5.9-1.8 7.9.6"/>
+          <path d="M21.2 4.7 20.5 8l-3.1-.6"/>
+        </svg>
+      </button>
       <button class="member-brawl-dialog-fullscreen" type="button" data-member-brawl-fullscreen aria-label="全屏战斗窗口" title="全屏" aria-pressed="false" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5Z" /></svg>
       </button>
@@ -564,6 +573,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
         </button>
       </div>
+      <p class="member-brawl-dialog-rotate-hint" data-member-brawl-rotate-hint role="status" hidden>把手机横过来即可横屏游玩</p>
       <div class="member-brawl-viewport" data-member-brawl-viewport>
         <section class="fleet-game-hub" data-game-hub aria-labelledby="fleet-game-heading">
           <header class="fleet-game-heading"><h2 id="fleet-game-heading">选择游戏</h2></header>
@@ -606,7 +616,6 @@
             </div>
           </div>
           <p class="fleet-game-hint"><span class="fleet-game-pointer-hint">悬停预览战斗 · </span>点击卡片进入<span data-game-dock-hint> · 可将游戏选择收起到右下角</span></p>
-          <p class="member-brawl-dialog-rotate-hint" data-member-brawl-rotate-hint role="status" hidden>把手机横过来即可横屏游玩</p>
           <p class="fleet-game-status" data-game-status role="status" aria-live="polite"></p>
         </section>
         <iframe data-member-brawl-frame title="舰队游戏" loading="lazy" scrolling="no" allow="fullscreen" hidden></iframe>
