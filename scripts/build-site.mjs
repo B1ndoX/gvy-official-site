@@ -15,7 +15,7 @@ const productionMedia = JSON.parse(
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 
-for (const file of ["index.html", "404.html", "member-brawl.html", "site.webmanifest", "robots.txt", "sitemap.xml"]) {
+for (const file of ["index.html", "404.html", "member-brawl.html", "site.webmanifest", "robots.txt", "sitemap.xml", "sogousiteverification.txt"]) {
   await copyFile(resolve(root, file), resolve(output, file));
 }
 
