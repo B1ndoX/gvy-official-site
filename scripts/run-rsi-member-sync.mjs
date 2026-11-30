@@ -20,7 +20,9 @@ const api = async (path) => JSON.parse(await command("gh", ["api", `repos/B1ndoX
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const root = process.cwd();
 const base = await git(["rev-parse", "HEAD"]);
-assert.equal(await git(["status", "--porcelain"]), "", "refresh requires a clean checkout");
+const dirty = (await git(["status", "--porcelain"]))
+  .split("\n").filter(line => line && !line.endsWith(" node_modules"));
+assert.equal(dirty.join("\n"), "", "refresh requires a clean checkout");
 const suffix = `${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`;
 assert.match(suffix, /^\d+-\d+$/);
 const branch = `automation/rsi-members-${suffix}`;
