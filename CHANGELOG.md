@@ -1,5 +1,12 @@
 # 开发与发布日志
 
+## 2026-11-30 · 三站搜狗验证完成（主站 / 蓝图 / 维科洛）
+
+- 主站 `www.gvyvoyagers.vip`：验证文件 `jluDo1enlr`（合并 `6014058`），搜狗已验证通过；sitemap 由 1 条补到 3 条（首页、成员乱斗、舰船战；`games/pixel-flight/` 为 noindex 刻意排除），合并 `f048a84`，线上已确认 3 条。
+- 蓝图 `lantu.gvyvoyagers.vip`：验证文件 `NWe21Hba1m`，PR gvy-lantu-site#26 合并 `e3b6ee7`；文件放仓库根并加入 `scripts/build-site.mjs` 白名单；robots/sitemap 原本正常（1 条）。
+- 维科洛 `wikelo.gvyvoyagers.vip`：之前 `/robots.txt` 与 `/sitemap.xml` 都落到 SPA 回退返回 HTML，PR gvy-wikelo-site#7 合并 `5ba2544` 补上真实文件；验证文件 `V2h3zRG1Nu`，PR #8 合并 `918697c`，放 `public/`；183 项测试通过。
+- 三站验证均由用户在搜狗资源平台点击完成；后续观察 2–4 周，判断与删除步骤见 `OPERATIONS.md`「搜狗站长验证」一节。
+
 ## 2026-11-30 · 搜狗站长验证（让腾讯收录域名，观察期 2–4 周）
 
 - 背景：QQ 内打开 `https://www.gvyvoyagers.vip/` 会先弹「无法确认该网页的安全性」，同一群里别人发的国外站 `loot-verse.com` 却能直开。查证：本站有 ICP 与公安备案、腾讯网址安全中心也未标记为危险，属于「未收录」态而非「被拦截」。`loot-verse.com` 能直开是因为已被腾讯/搜狗收录。

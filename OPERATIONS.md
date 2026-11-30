@@ -8,6 +8,17 @@ HTTP 局域网预览的服务响应不得带 `upgrade-insecure-requests` 或 HST
 
 ## 搜狗站长验证（2026-11-30，观察期 2–4 周）
 
+三站均已验证通过，各自保留根目录验证文件；任一站删除只影响该站，互不影响。
+
+| 站点 | 验证文件 | 内容 | 落点 | 合并 |
+|---|---|---|---|---|
+| `www.gvyvoyagers.vip` | `sogousiteverification.txt` | `jluDo1enlr` | 仓库根 + `scripts/build-site.mjs` 白名单 | `6014058` |
+| `lantu.gvyvoyagers.vip` | `sogousiteverification.txt` | `NWe21Hba1m` | 仓库根 + `scripts/build-site.mjs` 白名单 | gvy-lantu-site `e3b6ee7` |
+| `wikelo.gvyvoyagers.vip` | `public/sogousiteverification.txt` | `V2h3zRG1Nu` | `public/`（Vite 直接进 dist） | gvy-wikelo-site `918697c` |
+
+主站 sitemap 3 条（`f048a84`）；蓝图 sitemap 1 条；维科洛 robots/sitemap 由 `5ba2544` 补齐。
+
+
 目的：让 `www.gvyvoyagers.vip` 被腾讯/搜狗收录，减少 QQ 内打开时「无法确认该网页的安全性」确认页。**这是尝试，不是保证**；QQ 的确认页与收录是两套机制。
 
 代码侧改动（提交 `6014058`）：
