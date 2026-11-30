@@ -6,6 +6,34 @@
 
 HTTP 局域网预览的服务响应不得带 `upgrade-insecure-requests` 或 HSTS，否则非 localhost 地址会把资源发到不存在的 HTTPS 服务。生产配置仍保留这些头；预览服务器保留其他 CSP 和缓存约束。提供试玩链接前，必须以完整 LAN 地址在浏览器中检查样式/图片/模块、打开游戏，不以 localhost 或 HTML 200 代替。
 
+## 搜狗站长验证（2026-11-30，观察期 2–4 周）
+
+目的：让 `www.gvyvoyagers.vip` 被腾讯/搜狗收录，减少 QQ 内打开时「无法确认该网页的安全性」确认页。**这是尝试，不是保证**；QQ 的确认页与收录是两套机制。
+
+代码侧改动（提交 `6014058`）：
+
+- 根文件 `sogousiteverification.txt`，内容 `jluDo1enlr`（10 字节，无换行）；
+- `scripts/build-site.mjs` 的根文件复制白名单加入该文件名。
+
+验证文件必须长期保留，删除会让搜狗验证失效。
+
+**观察与判断**
+
+1. 观察期建议 2–4 周（腾讯抓取有周期）；
+2. 在 QQ 里发裸链接 `https://www.gvyvoyagers.vip/`，看是否仍弹确认页；
+3. 在 QQ 浏览器搜索 `site:gvyvoyagers.vip`，看是否已被搜狗收录。
+
+**判断无效时的删除步骤**
+
+1. `git rm sogousiteverification.txt`；
+2. 从 `scripts/build-site.mjs` 白名单删掉 `"sogousiteverification.txt"`；
+3. `npm run build && npm run check:dist && npm run test:site`；
+4. 普通 PR + 必需 CI 合并，等待 EdgeOne 部署；
+5. 线上核验 `https://www.gvyvoyagers.vip/sogousiteverification.txt` 返回 404；
+6. 可选：在搜狗资源平台删除该站点，避免残留验证状态。
+
+说明：删除后搜狗侧验证失效，但已被收录的页面不会立刻消失；收录与验证是两回事，且都对站点其它功能无影响。
+
 ## 音效与手机 HUD 发布核对（2026-11-30）
 
 提交前先在一个干净克隆里跑 `validatePixelFlight`：`games/pixel-flight/src` 下的 `.DS_Store` 等未跟踪文件会被算进运行包源摘要，造成 CI 报 `Rebuild changed pixel flight sources`，本机却通过。部署后核对：游戏包哈希与本地一致、`wake` 音频频谱重心约 5800 Hz（去噪版）、默认值 0.5/0.38/0.3、手机横屏默认无工具栏与 F 提示且左上角按钮可开合。
