@@ -1,7 +1,31 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 const LAYOUT_KEY = 'gvy.flight-replica.touch-layout.v1'
 const EDIT_EVENT = 'gvy-touch-layout-edit'
+const EDGE_MARGIN = 6
+
+function measureButton(button, area) {
+  const rect = button.getBoundingClientRect()
+  const transform = new DOMMatrixReadOnly(getComputedStyle(button).transform)
+  const { m41: x, m42: y } = transform
+  return {
+    x, y,
+    minX: Math.ceil(area.left + EDGE_MARGIN - rect.left + x),
+    maxX: Math.floor(area.right - EDGE_MARGIN - rect.right + x),
+    minY: Math.ceil(area.top + EDGE_MARGIN - rect.top + y),
+    maxY: Math.floor(area.bottom - EDGE_MARGIN - rect.bottom + y),
+  }
+}
+
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
+
+function clearDrag(drag) {
+  const active = drag.current
+  drag.current = null
+  if (active?.button.hasPointerCapture(active.pointerId)) {
+    active.button.releasePointerCapture(active.pointerId)
+  }
+}
 
 function readLayout() {
   try {
@@ -13,6 +37,7 @@ function readLayout() {
 }
 
 export default function TouchControls({ disabled, armed, ammo, boosting, shooting, onDirection, onBoostDown, onBoostUp, onGunDown, onGunUp, onMissile, onView, onLoop }) {
+  const consoleRef = useRef(null)
   const dpad = useRef(null)
   const pointer = useRef(null)
   const [direction, setDirection] = useState([0, 0])
@@ -25,10 +50,39 @@ export default function TouchControls({ disabled, armed, ammo, boosting, shootin
     try { localStorage.setItem(LAYOUT_KEY, JSON.stringify({ version: 1, offsets })) } catch { /* Private browsing. */ }
   }, [offsets])
   useEffect(() => {
-    const toggle = () => setEditing(on => !on)
+    const toggle = () => {
+      clearDrag(drag)
+      setEditing(on => !on)
+    }
     window.addEventListener(EDIT_EVENT, toggle)
     return () => window.removeEventListener(EDIT_EVENT, toggle)
   }, [])
+  useLayoutEffect(() => {
+    const controls = consoleRef.current
+    const shell = controls.closest('.flight-shell')
+    const buttons = [...controls.querySelectorAll('[data-flight-layout-key]')]
+    // Clamp only what is drawn. Keep the saved position for when the player
+    // returns to the window size at which they placed the button.
+    const fit = () => {
+      const area = shell.getBoundingClientRect()
+      for (const button of buttons) {
+        const { minX, maxX, minY, maxY } = measureButton(button, area)
+        button.style.setProperty('--flight-touch-min-x', `${minX}px`)
+        button.style.setProperty('--flight-touch-max-x', `${maxX}px`)
+        button.style.setProperty('--flight-touch-min-y', `${minY}px`)
+        button.style.setProperty('--flight-touch-max-y', `${maxY}px`)
+      }
+    }
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(shell)
+    observer.observe(controls)
+    for (const button of buttons) observer.observe(button)
+    return () => {
+      observer.disconnect()
+      clearDrag(drag)
+    }
+  }, [armed])
   const move = e => {
     if (pointer.current !== e.pointerId || disabled) return
     e.stopPropagation()
@@ -52,44 +106,49 @@ export default function TouchControls({ disabled, armed, ammo, boosting, shootin
   })
 
   const beginDrag = (id, e) => {
-    if (!editing) return
     e.stopPropagation(); e.preventDefault()
-    const el = e.currentTarget
-    drag.current = { id, el, startX: e.clientX, startY: e.clientY, base: offsets[id] || [0, 0], rect: el.getBoundingClientRect() }
-    el.setPointerCapture?.(e.pointerId)
+    if (e.button !== 0 || drag.current) return
+    const button = e.currentTarget
+    const area = button.closest('.flight-shell').getBoundingClientRect()
+    const { x, y } = measureButton(button, area)
+    button.setPointerCapture(e.pointerId)
+    drag.current = { id, button, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, x, y }
   }
   const moveDrag = e => {
-    const current = drag.current
-    if (!current) return
     e.stopPropagation()
-    const shell = current.el.closest('.flight-shell')?.getBoundingClientRect()
-    if (!shell) return
-    // Keep the button inside the play area, but let it travel the whole screen.
-    const margin = 6
-    const left = current.rect.left - current.base[0]
-    const right = current.rect.right - current.base[0]
-    const top = current.rect.top - current.base[1]
-    const bottom = current.rect.bottom - current.base[1]
-    const x = Math.max(shell.left + margin - left, Math.min(shell.right - margin - right, current.base[0] + e.clientX - current.startX))
-    const y = Math.max(shell.top + margin - top, Math.min(shell.bottom - margin - bottom, current.base[1] + e.clientY - current.startY))
-    setOffsets(all => ({ ...all, [current.id]: [Math.round(x), Math.round(y)] }))
+    const current = drag.current
+    if (!current || current.pointerId !== e.pointerId) return
+    const area = current.button.closest('.flight-shell').getBoundingClientRect()
+    const { minX, maxX, minY, maxY } = measureButton(current.button, area)
+    const x = clamp(Math.round(current.x + e.clientX - current.startX), minX, maxX)
+    const y = clamp(Math.round(current.y + e.clientY - current.startY), minY, maxY)
+    setOffsets(all => ({ ...all, [current.id]: [x, y] }))
   }
-  const endDrag = e => { if (drag.current) e.stopPropagation(); drag.current = null }
-  const spring = (id, extra = {}) => ({
-    style: { transform: `translate(${(offsets[id] || [0, 0])[0]}px, ${(offsets[id] || [0, 0])[1]}px)`, ...(editing ? { outline: '1px dashed #a5d9f3aa', outlineOffset: '2px', touchAction: 'none' } : {}), ...extra },
-    ...(editing ? {
-      onPointerDownCapture: e => beginDrag(id, e),
-      onPointerMoveCapture: moveDrag,
-      onPointerUpCapture: endDrag,
-      onPointerCancelCapture: endDrag,
-    } : {}),
-  })
+  const endDrag = e => {
+    e.stopPropagation()
+    if (drag.current?.pointerId === e.pointerId) clearDrag(drag)
+  }
+  const spring = id => {
+    const [x, y] = offsets[id] ?? [0, 0]
+    return {
+      'data-flight-layout-key': id,
+      style: { '--flight-touch-x': `${x}px`, '--flight-touch-y': `${y}px` },
+      ...(editing ? {
+        onPointerDownCapture: e => beginDrag(id, e),
+        onPointerMoveCapture: moveDrag,
+        onPointerUpCapture: endDrag,
+        onPointerCancelCapture: endDrag,
+        onLostPointerCaptureCapture: endDrag,
+        onClickCapture: e => { e.stopPropagation(); e.preventDefault() },
+      } : {}),
+    }
+  }
 
-  return <div className="flight-touch-console" role="group" aria-label="掌机触控" data-editing={String(editing)} onPointerDown={stop} onPointerMove={stop} onPointerUp={stop}>
+  return <div ref={consoleRef} className="flight-touch-console" role="group" aria-label="掌机触控" data-editing={String(editing)} onPointerDown={stop} onPointerMove={stop} onPointerUp={stop}>
     {editing && <div className="flight-touch-editor" role="status">
       <span>拖动按钮调整位置</span>
-      <button type="button" onClick={() => setOffsets({})}>重置</button>
-      <button type="button" onClick={() => setEditing(false)}>完成</button>
+      <button type="button" onClick={() => { clearDrag(drag); setOffsets({}) }}>重置</button>
+      <button type="button" onClick={() => { clearDrag(drag); setEditing(false) }}>完成</button>
     </div>}
     <div ref={dpad} className="flight-dpad" role="group" aria-label="十字方向键" {...spring('dpad')} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onContextMenu={e => e.preventDefault()}>
       <svg className="flight-dpad-plate" viewBox="0 0 120 120" aria-hidden="true"><polygon points="40,2 80,2 80,40 118,40 118,80 80,80 80,118 40,118 40,80 2,80 2,40 40,40" /></svg>

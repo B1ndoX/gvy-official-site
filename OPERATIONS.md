@@ -1,8 +1,8 @@
 # GVY 官网生产运行手册
 
-## 手机横屏修复预览（2026-11-30）
+## 手机横屏和触控按键
 
-当前在独立工作区 gvy-mobile-landscape-20261130，本机/手机预览入口、准确状态与验证范围见该工作区上下文顶部。只改站点窗口层，沿用已有三款游戏运行包，无需重建游戏包或复测胜率。发布仍走普通 PR、原必需 CI 和 dist；本次尚未发布。真机重点体验：点横屏后画面转向、方向键/射击、实际旋转手机、再点还原、返回与关闭；不能把 API 模拟当实体 Safari 验收。
+主站横屏窗口已随 PR #52 发布，像素飞行的按键编辑随 PR #57 发布。验证按键布局时，先在竖屏拖动方向键，再切横屏验证方向键仍可用，切回后确认位置恢复。编辑时以两根手指操作不同按钮，确认只有发起拖动的按钮会移动。模拟验证与真机体验分别记录在上下文。发布走普通 PR、现有 CI 和 dist。
 
 HTTP 局域网预览的服务响应不得带 `upgrade-insecure-requests` 或 HSTS，否则非 localhost 地址会把资源发到不存在的 HTTPS 服务。生产配置仍保留这些头；预览服务器保留其他 CSP 和缓存约束。提供试玩链接前，必须以完整 LAN 地址在浏览器中检查样式/图片/模块、打开游戏，不以 localhost 或 HTML 200 代替。
 
@@ -51,7 +51,7 @@ HTTP 局域网预览的服务响应不得带 `upgrade-insecure-requests` 或 HST
 
 ## 像素飞行发布和排行榜
 
-进入游戏目录依锁文件准备依赖，根目录运行 npm run game:flight:build，再执行原官网构建与产物审计。新运行包和 manifest 一起提交。Cloud Functions 和 @edgeone/pages-blob 随同一项目发布。
+在仓库根目录运行 `npm --prefix games/pixel-flight ci --ignore-scripts` 安装游戏依赖，再运行 `npm run game:flight:build` 和官网构建、产物审计。提交游戏源码、运行包和 manifest。依赖目录由锁文件重建。Cloud Functions 和 @edgeone/pages-blob 随同一项目发布。
 
 排行榜采用平台 Blob。KV 申请于 2026-11-29 提交，仍待审批，当前实现使用 Blob。上线后核对 /api/flight-leaderboard、一次明确的测试成绩提交及另一浏览器读取。写入冒烟必须发真实 POST：空对象 `{}` 只验证来源与格式分支并返回 400，合法成绩验证落盘后在 EdgeOne 控制台删除该测试对象；只验 GET 无法发现 2026-11-29 那种“读取正常、全部提交 403”的故障。头部被网关改写或剥离属正常情况，来源校验不得依赖 `request.url`。
 

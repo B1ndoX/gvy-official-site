@@ -236,8 +236,11 @@ button { -webkit-tap-highlight-color: transparent; }
 /* Long-press the virtual-key toggle to drag the on-screen buttons around. */
 .flight-touch-editor { pointer-events:auto; position:absolute; left:50%; bottom:calc(100% + 10px); translate:-50% 0; display:flex; align-items:center; gap:8px; padding:6px 8px 6px 12px; border:1px solid #a5d9f3aa; border-radius:10px; background:#0b2033e6; color:#eaf6ff; font-size:11px; white-space:nowrap; }
 .flight-touch-editor button { padding:5px 10px; border:1px solid #a5d9f3aa; border-radius:7px; background:#14324a; color:#eaf6ff; font-size:11px; }
-.flight-touch-console[data-editing="true"] .flight-dpad,
-.flight-touch-console[data-editing="true"] .flight-touch-system button,
-.flight-touch-console[data-editing="true"] .flight-touch-boost,
-.flight-touch-console[data-editing="true"] .flight-face { cursor: grab; }
+[data-flight-layout-key] {
+  transform: translate(
+    clamp(var(--flight-touch-min-x, 0px), var(--flight-touch-x), var(--flight-touch-max-x, 0px)),
+    clamp(var(--flight-touch-min-y, 0px), var(--flight-touch-y), var(--flight-touch-max-y, 0px))
+  );
+}
+.flight-touch-console[data-editing="true"] [data-flight-layout-key] { outline:1px dashed #a5d9f3aa; outline-offset:2px; cursor:grab; }
 .flight-touch-console[data-editing="true"] { pointer-events:auto; }
