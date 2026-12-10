@@ -12,6 +12,9 @@ test("local playback preview supports real ranges, validators and current media 
   await writeFile(path, "0123456789");
   await writeFile(join(root, "index.html"), "home");
   await writeFile(join(root, "404.html"), "missing");
+  await mkdir(join(root, "games/pixel-flight"), { recursive: true });
+  await writeFile(join(root, "games/pixel-flight/index.html"), "flight game");
+  await mkdir(join(root, "games/no-index"));
   const server = createPreviewServer({ root });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -44,6 +47,11 @@ test("local playback preview supports real ranges, validators and current media 
     const updated = await fetch(url, { headers: { "If-None-Match": etag } });
     assert.equal(updated.status, 200);
     assert.notEqual(updated.headers.get("etag"), etag);
+    const game = await fetch(`${base}/games/pixel-flight/`);
+    assert.equal(game.status, 200);
+    assert.match(game.headers.get("content-type"), /^text\/html/);
+    assert.equal(await game.text(), "flight game");
+    assert.equal((await fetch(`${base}/games/no-index/`)).status, 404);
     assert.equal((await fetch(`${base}/missing`)).status, 404);
     assert.match((await fetch(base)).headers.get("cache-control"), /must-revalidate/);
   } finally {

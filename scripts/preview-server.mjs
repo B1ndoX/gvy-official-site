@@ -23,7 +23,7 @@ export function createPreviewServer({ root = resolve(siteRoot, "dist") } = {}) {
         response.writeHead(405, { Allow: "GET, HEAD" }).end(); return;
       }
       const pathname = decodeURIComponent(new URL(request.url, "http://127.0.0.1").pathname);
-      const file = resolve(root, `.${pathname === "/" ? "/index.html" : pathname}`);
+      const file = resolve(root, `.${pathname.endsWith("/") ? pathname + "index.html" : pathname}`);
       if (!file.startsWith(resolve(root) + sep)) { response.writeHead(403).end(); return; }
       const info = await stat(file).catch(() => null);
       if (!info?.isFile()) {
