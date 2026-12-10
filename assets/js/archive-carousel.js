@@ -136,15 +136,20 @@ export function initArchiveCarousel({
   const archiveIndex = root?.querySelector?.("[data-archive-index]");
   const viewport = archiveIndex?.querySelector?.(".archive-grid-viewport");
   const track = archiveIndex?.querySelector?.("[data-archive-grid]");
-  const cards = Array.from(track?.querySelectorAll?.(":scope > [data-archive-open]") || []);
+  const sourceCards = Array.from(track?.querySelectorAll?.(":scope > [data-archive-open]") || []);
   const controls = archiveIndex?.querySelector?.(".archive-gallery-controls");
   const pagination = archiveIndex?.querySelector?.("[data-archive-carousel-pagination]");
   const toggle = archiveIndex?.querySelector?.("[data-archive-carousel-toggle]");
   const positionLabel = archiveIndex?.querySelector?.("[data-archive-carousel-position]");
 
-  if (!archiveIndex || !viewport || !track || cards.length < 2) {
+  if (!archiveIndex || !viewport || !track || sourceCards.length < 2) {
     return { cleanup() {} };
   }
+
+  // The publisher appends photos in upload order. Reverse the display only,
+  // keeping the original opener IDs used by the featured photos and publisher.
+  const cards = sourceCards.slice().reverse();
+  track.append(...cards);
 
   const frame = view?.requestAnimationFrame?.bind(view)
     || ((callback) => setTimeout(() => callback(Date.now()), 16));
@@ -961,6 +966,7 @@ export function initArchiveCarousel({
         clone.removeEventListener("click", handler);
         clone.remove();
       });
+      track.append(...sourceCards);
     },
   };
 }

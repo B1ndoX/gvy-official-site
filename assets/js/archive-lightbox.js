@@ -34,7 +34,7 @@ export function getArchiveItem(button, index = 0) {
 
 export function getArchiveItems(root) {
   return Array.from(root?.querySelectorAll?.("[data-archive-grid] [data-archive-open]") || []).map(
-    (button, index) => getArchiveItem(button, index),
+    (button, index) => ({ ...getArchiveItem(button, index), openerId: button.dataset.archiveOpen }),
   );
 }
 
@@ -51,6 +51,7 @@ export function initArchiveLightbox({ root = globalThis.document } = {}) {
   }
 
   const session = createArchiveSession(0, null);
+  const positions = new Map(items.map((item) => [item.openerId, item.index]));
   const openers = Array.from(root.querySelectorAll?.("[data-archive-open]") || []);
   const body = root.body;
   const previousBodyOverflow = body?.style?.overflow || "";
@@ -107,7 +108,8 @@ export function initArchiveLightbox({ root = globalThis.document } = {}) {
   const onOpen = (event) => {
     const trigger = event.currentTarget;
     if (!shouldOpenArchiveFromClick(event)) return;
-    open(Number(trigger.dataset.archiveOpen), trigger);
+    const position = positions.get(trigger.dataset.archiveOpen);
+    if (position !== undefined) open(position, trigger);
   };
   const onDialogClick = (event) => {
     if (event.target === dialog) close();

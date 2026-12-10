@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { parseGalleryState } from "../../tools/gallery-publisher/lib/gallery-html.mjs";
 
 const railSelector = "[data-archive-carousel-pagination]";
 const nodeSelector = "[data-archive-carousel-node]";
@@ -46,6 +47,37 @@ async function expectSettled(page, index) {
   }).toBe(true);
   expect((await selection(page)).paused).toBe(true);
 }
+
+test("gallery starts at the last published photo and lightbox follows the same order", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const response = await page.goto("/", { waitUntil: "domcontentloaded" });
+  const source = parseGalleryState(await response.text());
+  const cards = page.locator("[data-archive-grid] > [data-archive-open]");
+  const idOrder = source.items.map((item) => String(item.openIndex)).reverse();
+  await expect.poll(() => cards.evaluateAll((nodes) => nodes.map((node) => node.dataset.archiveOpen))).toEqual(idOrder);
+
+  await page.locator(nodeSelector).first().click();
+  await expectSettled(page, 0);
+  await expect(page.locator("[data-archive-carousel-position]")).toHaveText(`01 / ${source.count}`);
+  const lightboxImage = page.locator("[data-archive-dialog-image]");
+  const imageFor = (card) => card.locator("img").getAttribute("src");
+  await cards.first().click();
+  await expect(lightboxImage).toHaveAttribute("src", await imageFor(cards.first()));
+  await page.locator("[data-archive-prev]").click();
+  await expect(lightboxImage).toHaveAttribute("src", await imageFor(cards.last()));
+  await page.locator("[data-archive-next]").click();
+  await page.locator("[data-archive-next]").click();
+  await expect(lightboxImage).toHaveAttribute("src", await imageFor(cards.nth(1)));
+  await page.locator("[data-archive-close]").click();
+
+  const featured = page.locator("[data-archive-open][aria-label]").first();
+  const id = await featured.getAttribute("data-archive-open");
+  await featured.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
+  await featured.click();
+  await expect(lightboxImage).toHaveAttribute("src", await imageFor(cards.and(page.locator(`[data-archive-open="${id}"]`))));
+  await page.locator("[data-archive-close]").click();
+  await expect(featured).toBeFocused();
+});
 
 test("node selection is immediate, moves without a fade, and rapid selection obeys the last input", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1512, height: 982 });
