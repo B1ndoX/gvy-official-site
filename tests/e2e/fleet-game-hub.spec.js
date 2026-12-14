@@ -117,3 +117,20 @@ test('persistent ship resource cache permits offline redraws after closing and r
  }
  await expect(ship.locator('.ship-loading-note')).toHaveCount(0);
 });
+
+test('an unresponsive cache cannot block a 101-member fleet from opening ship battle', async ({page}) => {
+  await page.addInitScript(() => {
+    if (window !== window.top) return;
+    Object.defineProperty(navigator.serviceWorker, 'register', {value: () => new Promise(() => {})});
+    window.addEventListener('message', event => {
+      if (event.data?.type === 'members-accepted') window.acceptedCount = event.data.payload.count;
+    });
+  });
+  await page.route('**/fleet-members.js*', async route => {
+    const members = Array.from({length: 101}, (_, i) => ({name: 'Test' + i, handle: 'Test' + i, avatar: '/test.png'}));
+    await route.fulfill({contentType:'text/javascript',body:'window.__gvyFleetRoster=' + JSON.stringify({members})});
+  });
+  await page.goto('/?open=games#fleet-games');
+  await page.locator('[data-game-select="ships"]').click();
+  await expect.poll(() => page.evaluate(() => window.acceptedCount)).toBe(100);
+});

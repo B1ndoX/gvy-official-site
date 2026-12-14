@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { setTimeout as delay } from "node:timers/promises";
 import { execFileSync } from "node:child_process";
 import { readFile, appendFile, writeFile } from "node:fs/promises";
 import { verificationPlan, hasPassedVerification } from "./lib/verification-plan.mjs";
@@ -14,11 +15,25 @@ let full = eventName === "schedule" || event.inputs?.coverage === "full";
 let verifiedMerge = false;
 const repository = process.env.GITHUB_REPOSITORY;
 assert.match(repository || "", /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/);
-const api = async (path) => {
-  const response = await fetch(`https://api.github.com/repos/${repository}/${path}`, { headers: { Authorization: `Bearer ${process.env.GH_TOKEN}`, Accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(15000) });
-  assert.equal(response.status, 200, `GitHub verification lookup failed (${response.status})`);
-  return response.json();
-};
+async function api(path) {
+  const url = `https://api.github.com/repos/${repository}/${path}`;
+  const headers = { Authorization: `Bearer ${process.env.GH_TOKEN}`, Accept: "application/vnd.github+json" };
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const response = await fetch(url, { headers, signal: AbortSignal.timeout(8000) });
+      if (response.ok) return await response.json();
+      await response.body?.cancel();
+      const error = new Error(`GitHub verification lookup failed (${response.status})`);
+      error.status = response.status;
+      throw error;
+    } catch (error) {
+      const transient = error.name === "TimeoutError" || error instanceof TypeError ||
+        [408, 429, 500, 502, 503, 504].includes(error.status);
+      if (!transient || attempt >= 2) throw error;
+      await delay(1000 * (attempt + 1));
+    }
+  }
+}
 const passedTree = async (candidate) => {
   if (!sha(candidate)) return false;
   git("fetch", "--no-tags", "--depth=1", "origin", candidate);

@@ -12,6 +12,7 @@ import {
   DEPLOYMENT_VERIFY_TIMEOUT_MINUTES,
   isExpectedGalleryAssetResponse,
   listGitChanges,
+  reconcileGalleryCommit,
   matchesExpectedGallery,
 } from "../lib/git-release.mjs";
 import { parseGalleryState, removeGalleryItems, appendGalleryBatch } from "../lib/gallery-html.mjs";
@@ -106,5 +107,31 @@ test("git safety checks preserve the first character of the first changed path",
     assert.deepEqual(await listGitChanges(root), ["assets.css", "new-file.txt"]);
   } finally {
     await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("a commit interrupted before session persistence must match the preview and rollback tag", async () => {
+  const root = await mkdtemp(join(tmpdir(), "gvy-recovery-"));
+  const git = async (...args) => (await runFile("git", ["-C", root, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", ...args])).stdout.trim();
+  try {
+    const { fileHash } = await import("../lib/preview-state.mjs");
+    const file = join(root, "index.html");
+    await git("init", "-b", "main");
+    await writeFile(file, "initial");
+    await git("add", "index.html");
+    await git("commit", "-m", "baseline");
+    const head = await git("rev-parse", "HEAD");
+    const branch = "gallery-publisher/12345678-1234-1234-1234-123456789012";
+    await git("switch", "-c", branch);
+    await writeFile(file, "preview");
+    const release = buildReleaseSummary({branch, itemCount: 1});
+    const session = {branch, release, previewState: {head, files: {[file]: await fileHash(file)}}, changedFiles: ["index.html"]};
+    await git("tag", release.tag);
+    await git("commit", "-am", release.commitMessage);
+    assert.equal(await reconcileGalleryCommit(root, session), await git("rev-parse", "HEAD"));
+    await writeFile(file, "external");
+    await assert.rejects(reconcileGalleryCommit(root, session));
+  } finally {
+    await rm(root, {recursive: true, force: true});
   }
 });

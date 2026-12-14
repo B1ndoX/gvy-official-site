@@ -142,7 +142,8 @@ jobs:
     name: Selected tools and browser suites
     needs: plan
     if: needs.plan.outputs.tools == 'true'
-    runs-on: macos-15
+    # Only browser-only scopes can run without the macOS media and release tools.
+    runs-on: ${{ (needs.plan.outputs.publisher == 'true' || needs.plan.outputs.media == 'true' || needs.plan.outputs.ship == 'true') && 'macos-15' || 'ubuntu-latest' }}
     timeout-minutes: 30
     env:
       GVY_VERIFICATION_PLAN: ${{ needs.plan.outputs.plan }}
@@ -181,7 +182,12 @@ jobs:
           fi
       - name: Install Chromium only for selected browser suites
         if: needs.plan.outputs.browser == 'true'
-        run: npx playwright install chromium
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            npx playwright install --with-deps chromium
+          else
+            npx playwright install chromium
+          fi
       - name: Run the selected real checks
         run: node scripts/run-verification.mjs tools
       - name: Keep browser proof and failure traces outside the source tree

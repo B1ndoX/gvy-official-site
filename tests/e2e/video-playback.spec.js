@@ -45,7 +45,20 @@ for (const layout of layouts) {
           expect(sample.responses.some((response) => response.url === source)).toBe(true);
           expect(sample.responses.every((response) => response.status === 206)).toBe(true);
           expect(sample.responses.every((response) => /max-age=31536000.*immutable/.test(response.cacheControl))).toBe(true);
-          if (phase === "warm") expect(sample.responses.some((response) => response.diskCache)).toBe(true);
+          if (phase === "warm") {
+            const start = sample.responses.find(response => response.url === source && /^bytes 0-/.test(response.contentRange));
+            expect(start).toBeDefined();
+            if (start.notModifiedTag) {
+              const cold = results[0].responses.find(response => response.url === source && /^bytes 0-/.test(response.contentRange));
+              expect(cold.etag).toMatch(/^"[a-f0-9]{64}"$/);
+              expect(start.validator).toBe(cold.etag);
+              expect(start.notModifiedTag).toBe(cold.etag);
+              expect(start.etag).toBe(cold.etag);
+              expect(start.serviceWorker).toBe(false);
+            } else {
+              expect(start.diskCache).toBe(true);
+            }
+          }
         }
         results.push(sample);
       }

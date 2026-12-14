@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { copyFile, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 
@@ -127,7 +127,7 @@ export class PublisherService {
       this.session.type ||= "add";
       this.log("检测到上次保留的本地预览，可继续发布或清空回滚");
     } catch (error) {
-      if (error?.code !== "ENOENT") this.log(`无法恢复上次预览：${error.message}`);
+      if (error?.code !== "ENOENT") throw new Error(`无法恢复上次预览，已保留现场：${error.message}`, { cause: error });
     }
     if(this.isolated && (!this.session || this.session.isolated)){
       this.root=await openPublisherWorkspace(this.sourceRoot,this.runtimeDir);
@@ -319,7 +319,9 @@ export class PublisherService {
       await rm(this.statePath, { force: true });
       return;
     }
-    await writeFile(this.statePath, `${JSON.stringify(this.session, null, 2)}\n`, "utf8");
+    const temporary = this.statePath + ".tmp";
+    await writeFile(temporary, `${JSON.stringify(this.session, null, 2)}\n`, "utf8");
+    await rename(temporary, this.statePath);
   }
 
   async beginPreviewState(originalHtml) {

@@ -1,16 +1,27 @@
 // Test-only instrumentation: never included in dist or the site's runtime.
 export async function observePlayback(page, browserName) {
   const responses = [];
+  const validators = new Map();
+  const revalidated = new Map();
   let phase = "cold";
   if (browserName === "chromium") {
     const session = await page.context().newCDPSession(page);
     const requestPhases = new Map();
     await session.send("Network.enable");
     session.on("Network.requestWillBeSent", ({ requestId }) => requestPhases.set(requestId, phase));
+    // ExtraInfo exposes the actual 304 behind Chromium's reconstructed 206.
+    // Delivery order is unspecified, so correlate by request ID at snapshot time.
+    session.on("Network.requestWillBeSentExtraInfo", ({requestId, headers}) => {
+      const tag = headers["If-None-Match"] ?? headers["if-none-match"];
+      if (tag) validators.set(requestId, tag);
+    });
+    session.on("Network.responseReceivedExtraInfo", ({requestId, statusCode, headers}) => {
+      if (statusCode === 304) revalidated.set(requestId, headers.ETag ?? headers.etag);
+    });
     session.on("Network.responseReceived", ({ requestId, type, response }) => {
       if (type !== "Media") return;
       const headers = Object.fromEntries(Object.entries(response.headers).map(([key, value]) => [key.toLowerCase(), value]));
-      responses.push({ phase: requestPhases.get(requestId) || phase, url: response.url, status: response.status,
+      responses.push({ requestId, etag: headers.etag, phase: requestPhases.get(requestId) || phase, url: response.url, status: response.status,
         diskCache: Boolean(response.fromDiskCache), serviceWorker: Boolean(response.fromServiceWorker),
         cacheControl: headers["cache-control"], contentRange: headers["content-range"],
         responseBodyBytes: Number(headers["content-length"] || 0) });
@@ -64,7 +75,9 @@ export async function observePlayback(page, browserName) {
     setPhase(value) { phase = value; },
     async snapshot() {
       return { phase, media: await page.evaluate(() => window.__gvyPlaybackAudit?.() || []),
-        responses: responses.filter((response) => response.phase === phase),
+        responses: responses.filter((response) => response.phase === phase).map(response => ({
+          ...response, validator: validators.get(response.requestId), notModifiedTag: revalidated.get(response.requestId)
+        })),
         resources: await page.evaluate(() => performance.getEntriesByType("resource")
           .filter((resource) => resource.initiatorType === "video")
           .map((resource) => ({ url: resource.name, transferBytes: resource.transferSize,

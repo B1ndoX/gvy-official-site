@@ -4,6 +4,8 @@ export const REQUIRED_CHECKS = ["Deployable site on Node 24", "Affected tools an
 export const BROWSER_SUITES = {
   ship: ["fleet-game-hub.spec.js", "ship-release-entry.spec.js"],
   arena: ["arena-events.spec.js", "arena-feedback.spec.js", "arena-interface-scale.spec.js", "arena-map.spec.js", "arena-upgrade.spec.js", "arena-weapons.spec.js", "arena-window.spec.js"],
+  hangar: ["executive-hangar.spec.js"],
+  flight: ["pixel-flight.spec.js", "flight-touch-layout.spec.js", "game-landscape.spec.js", "fleet-game-hub.spec.js"],
   gallery: ["archive-interaction.spec.js"],
   media: ["production-smoke.spec.js", "video-playback.spec.js"],
 };
@@ -39,6 +41,8 @@ export function verificationPlan(paths, { full = false, verifiedMerge = false, m
   else for (const path of paths) {
     if (documentation(path)) continue;
     if (path === 'index.html' && managedGallery) { plan.publisher = true; suite('gallery'); }
+    else if (/^assets\/js\/executive-hangar-(?:clock|rules)\.js$/.test(path)) suite("hangar");
+    else if (/^games\/pixel-flight\/(?:src\/|runtime\/|runtime-manifest\.json$)/.test(path)) suite("flight");
     else if (path.startsWith("games/ship-battle/")) { plan.ship = true; suite("ship"); }
     else if (/^(?:assets\/js\/fleet-members\.js|config\/rsi-member-source\.json|assets\/member-avatars\/[^/]+)$/.test(path)) { suite("ship"); selected.add("production-smoke.spec.js"); }
     else if (/^(?:assets\/fleet-command-brawl\.js|member-brawl\.html|assets\/member-brawl\.css|assets\/arena\/|assets\/js\/member-arena-)/.test(path)) { suite("arena"); suite("ship"); selected.add("production-smoke.spec.js"); }

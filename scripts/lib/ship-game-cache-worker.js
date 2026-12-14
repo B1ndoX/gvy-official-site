@@ -36,6 +36,17 @@ function announce(state,type='progress',message=''){
     catch{subscribers.delete(id);}
   }
 }
+// Snapshot before warm-up so an older worker never sweeps a newer worker's writes.
+async function staleRevisions(cache) {
+  const current = new Set(RESOURCES.map(key));
+  const requests = await cache.keys();
+  return requests.filter(request => {
+    const url = new URL(request.url);
+    return url.origin === self.location.origin && url.pathname.startsWith('/games/ship-battle/') &&
+      /^\?revision=[a-f0-9]{64}$/.test(url.search) && !current.has(request.url);
+  });
+}
+
 async function warm(){
   if(job){if(job.state.controller.signal.aborted){await job.promise;return warm();}return job.promise;}
   if(![...subscribers.values()].some(subscriber=>!subscriber.held))return;
@@ -43,6 +54,7 @@ async function warm(){
   const promise=(async()=>{
     try{
       const cache=await caches.open(CACHE_NAME),queue=[];
+      const stale = await staleRevisions(cache).catch(() => []);
       for(const resource of RESOURCES){
         if(state.controller.signal.aborted)return;
         if(await cache.match(key(resource)))state.loaded++;else queue.push(resource);
@@ -55,6 +67,10 @@ async function warm(){
         }
       };
       await Promise.all([work(),work()]);
+      for (const request of stale) {
+        if (state.controller.signal.aborted) return;
+        await cache.delete(request).catch(() => false);
+      }
       if(!state.controller.signal.aborted){announce(state,'complete');subscribers.clear();}
     }catch(error){
       if(!state.controller.signal.aborted){announce(state,'error',error.name==='QuotaExceededError'?'缓存空间不足，可直接进入游戏。':'部分资源尚未缓存，可重试或直接进入游戏。');subscribers.clear();}
