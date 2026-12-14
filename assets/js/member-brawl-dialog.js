@@ -281,8 +281,17 @@ export function initMemberBrawlDialog({
         if(status)status.textContent='正在连接舰队成员…';
         const [members]=await Promise.all([loadMembers(),shipCache.ready()]);
         if (token !== generation || state === "closed") return;
-        if (!Array.isArray(members) || members.length < 2 || members.length > 100) throw new Error("舰队成员名单暂不可用，请稍后重试。");
-        shipMembers = members.map(({ handle, name, avatar }) => ({ handle, name, avatar: new URL(avatar, root.baseURI).href }));
+        if (!Array.isArray(members) || members.length < 2 || members.length > 1000) throw new Error("舰队成员名单暂不可用，请稍后重试。");
+        // Keep the game's 100-seat limit separate from the public roster.
+        const participants = members.slice();
+        if (participants.length > 100) {
+          for (let seat = 0; seat < 100; seat++) {
+            const pick = seat + Math.floor(Math.random() * (participants.length - seat));
+            [participants[seat], participants[pick]] = [participants[pick], participants[seat]];
+          }
+          participants.length = 100;
+        }
+        shipMembers = participants.map(({ handle, name, avatar }) => ({ handle, name, avatar: new URL(avatar, root.baseURI).href }));
         shipCache.hold();
       }
       if (token !== generation) return;

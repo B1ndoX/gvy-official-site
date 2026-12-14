@@ -22,6 +22,17 @@ export function saveScore(score) {
   try { localStorage.setItem(RANKING_KEY, JSON.stringify(scores)) } catch { /* Play remains available. */ }
 }
 
+function sortieId() {
+  if (crypto.randomUUID) return crypto.randomUUID()
+  // HTTP LAN previews have getRandomValues but no secure-context randomUUID.
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  bytes[6] = (bytes[6] & 15) | 64
+  bytes[8] = (bytes[8] & 63) | 128
+  return Array.from(bytes, (byte, i) =>
+    ([4, 6, 8, 10].includes(i) ? '-' : '') + byte.toString(16).padStart(2, '0')
+  ).join('')
+}
+
 export function createSortieTracker({ onScore, onEnd }) {
   let previousDowned = 0
   let sortie = null
@@ -40,7 +51,7 @@ export function createSortieTracker({ onScore, onEnd }) {
     }
     if (!gained) return
     sortie = {
-      id: sortie?.id ?? crypto.randomUUID(),
+      id: sortie?.id ?? sortieId(),
       kills: (sortie?.kills ?? 0) + gained,
       achievedAt: Date.now(),
     }

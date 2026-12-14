@@ -17,17 +17,23 @@ export function initGameCardPreviews({root,view=globalThis}={}){
   };
   const automatic=()=>view.matchMedia?.('(hover:hover) and (pointer:fine)').matches&&!view.matchMedia?.('(prefers-reduced-motion:reduce)').matches&&!view.navigator?.connection?.saveData;
   const canAutoplay=()=>!view.matchMedia?.('(prefers-reduced-motion:reduce)').matches&&!view.navigator?.connection?.saveData;
-  // A touch screen has no hover, so the chooser starts the teaser itself once the card is
-  // mostly in view (muted and looped). iOS may still refuse; the manual button is the fallback.
+  // Reobserve after foregrounding even if the card never crossed a threshold.
   if(!automatic()&&canAutoplay()&&typeof view.IntersectionObserver==='function'){
     const watcher=new view.IntersectionObserver(entries=>{
+      if (root.ownerDocument.hidden || !canAutoplay() || automatic()) return;
       for(const entry of entries){
         const card=entry.target;
         if(entry.isIntersecting&&entry.intersectionRatio>=.55){if(active!==card)void play(card);}
         else if(!entry.isIntersecting&&active===card)stop();
       }
     },{threshold:[0,.55,1]});
-    for(const card of cards)if(card.querySelector('video'))watcher.observe(card);
+    const observeVisibleCards = () => {
+      watcher.disconnect();
+      if (root.ownerDocument.hidden || !canAutoplay() || automatic()) return;
+      for (const card of cards) if (card.querySelector('video')) watcher.observe(card);
+    };
+    observeVisibleCards();
+    bind(root.ownerDocument, 'visibilitychange', observeVisibleCards);
     listeners.push(()=>watcher.disconnect());
   }
   bind(root?.ownerDocument,'keydown',event=>{if(event.key==='Tab')keyboardIntent=true;});

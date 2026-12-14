@@ -116,3 +116,11 @@ test('a failed selected check fails the game process rather than reporting a suc
   assert.notEqual(result.status,0);assert.match(result.stderr,/status: 23/);
  }finally{await rm(dir,{recursive:true,force:true});}
 });
+
+test('isolated hangar and flight changes select their browsers while shared tooling stays full', () => {
+  const plan = verificationPlan(['games/pixel-flight/src/ranking.js', 'games/pixel-flight/runtime-manifest.json', 'assets/js/executive-hangar-clock.js']);
+  assert.equal(plan.mode, 'affected');
+  assert.deepEqual(plan.suites, [...BROWSER_SUITES.flight, ...BROWSER_SUITES.hangar].sort());
+  assert.equal(verificationPlan(['games/pixel-flight/package-lock.json']).mode, 'full');
+  assert.equal(verificationPlan(['games/pixel-flight/src/App.jsx', 'scripts/build-site.mjs']).mode, 'full');
+});

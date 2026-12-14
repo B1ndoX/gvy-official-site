@@ -162,6 +162,27 @@ async function waitForGalleryChecks(root,session,githubRun){
   throw Error(`相册PR检查仍未完成，已保留批次，可稍后重试：${session.prUrl}`);
 }
 
+// A previous process may have stopped between tagging, committing and saving its session.
+export async function reconcileGalleryCommit(root, session) {
+  const base = session.previewState?.head;
+  const head = await gitOutput(root, ["rev-parse", "HEAD"]);
+  if (!base || head === base) return;
+  const summary = session.release;
+  if (!summary || summary.branch !== session.branch ||
+      await gitOutput(root, ["branch", "--show-current"]) !== session.branch ||
+      await gitOutput(root, ["show", "-s", "--format=%P", head]) !== base ||
+      await gitOutput(root, ["show", "-s", "--format=%B", head]) !== summary.commitMessage ||
+      await gitOutput(root, ["rev-parse", "refs/tags/" + summary.tag]) !== base ||
+      (await listGitChanges(root)).length) {
+    throw new Error("预览后 Git 基线已改变，不能自动接续发布");
+  }
+  const files = (await gitOutput(root, ["diff", "--no-renames", "--name-only", base, head])).split("\n");
+  assertGalleryOnlyPaths(files);
+  if (!samePathSet(files, session.changedFiles)) throw new Error("提交与预览文件清单不一致");
+  await assertPreviewUnchanged(session.previewState, base);
+  return head;
+}
+
 export async function publishGallerySession({ root, session, onUpdate, onCommitted, onMerged, githubRun=run, verifyDeploymentImpl=verifyDeployment }) {
   if (!session?.verified) throw new Error("必须先生成并通过本地预览");
   if (session.baselineDirty?.length) throw new Error("生成预览前已有未提交改动，正式发布保持锁定");
@@ -172,10 +193,19 @@ export async function publishGallerySession({ root, session, onUpdate, onCommitt
   ]);
   assertOnlyManagedGalleryChanged(beforeHtml, currentHtml);
   const expectedGallery = parseGalleryState(currentHtml);
-  if (!session.commitSha) await assertPreviewUnchanged(session.previewState, await gitOutput(root, ["rev-parse", "HEAD"]));
+
 
   const branch = await gitOutput(root, ["branch", "--show-current"]);
   if(!session.isolated || !/^gallery-publisher\/[a-f0-9-]{36}$/.test(branch) || session.branch!==branch)throw Error('旧预览不能直接推送main；请清空未提交的旧批次，在独立相册工作区重新生成预览');
+  if (!session.commitSha) {
+    const recovered = await reconcileGalleryCommit(root, session);
+    if (recovered) {
+      session.commitSha = recovered;
+      await onCommitted?.({ commitSha: recovered, release: session.release });
+    } else {
+      await assertPreviewUnchanged(session.previewState, await gitOutput(root, ["rev-parse", "HEAD"]));
+    }
+  }
   onUpdate?.("重新运行基础站点门禁与相册相关检查");
   await verifyGallery(root,run);
   onUpdate?.("同步 origin/main");
@@ -203,7 +233,12 @@ export async function publishGallerySession({ root, session, onUpdate, onCommitt
     if (head !== remoteHead) throw new Error("正式基线已更新，请清空未提交的本批预览后重新生成；开发工作区不受影响");
 
     onUpdate?.(`建立回滚标签 ${summary.tag}`);
-    await run("git", ["tag", summary.tag, "HEAD"], { cwd: root });
+    const existingTag = await gitOutput(root, ["tag", "--list", summary.tag]);
+    if (!existingTag) {
+      await run("git", ["tag", summary.tag, head], { cwd: root });
+    } else if (await gitOutput(root, ["rev-parse", "refs/tags/" + summary.tag]) !== head) {
+      throw new Error("回滚标签已指向其他版本，已停止发布");
+    }
     await run("git", ["add", "--", ...session.changedFiles], { cwd: root });
     const stagedPaths = (await gitOutput(root, ["diff", "--cached", "--name-only"])).split("\n").filter(Boolean);
     assertGalleryOnlyPaths(stagedPaths);
