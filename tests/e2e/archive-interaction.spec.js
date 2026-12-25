@@ -1,18 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { parseGalleryState } from "../../tools/gallery-publisher/lib/gallery-html.mjs";
+import { parseGalleryState, removeGalleryItems } from "../../tools/gallery-publisher/lib/gallery-html.mjs";
+import { collectRuntimeFailures } from "./smoke-checks.js";
 
 const railSelector = "[data-archive-carousel-pagination]";
 const nodeSelector = "[data-archive-carousel-node]";
 const photoSelector = ".archive-grid-viewport";
-
-function runtimeFailures(page) {
-  const failures = [];
-  page.on("pageerror", (error) => failures.push(error.message));
-  page.on("console", (message) => {
-    if (["error", "warning"].includes(message.type())) failures.push(message.text());
-  });
-  return failures;
-}
 
 async function openGallery(page) {
   await page.goto("/", { waitUntil: "domcontentloaded" });
@@ -81,7 +73,7 @@ test("gallery starts at the last published photo and lightbox follows the same o
 
 test("node selection is immediate, moves without a fade, and rapid selection obeys the last input", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1512, height: 982 });
-  const failures = runtimeFailures(page);
+  const failures = collectRuntimeFailures(page);
   await openGallery(page);
   const nodes = page.locator(nodeSelector);
   const offsets = await nodes.evaluateAll((buttons) => buttons.map((button) => [button.offsetLeft, button.offsetWidth, button.offsetHeight]));
@@ -142,7 +134,7 @@ test("node selection is immediate, moves without a fade, and rapid selection obe
 
 test("outside release, cancellation and capture loss cannot leave a ghost node drag", async ({ page }) => {
   await page.setViewportSize({ width: 1512, height: 982 });
-  const failures = runtimeFailures(page);
+  const failures = collectRuntimeFailures(page);
   await openGallery(page);
   const rail = page.locator(railSelector);
   const node = await page.locator(nodeSelector).nth(2).boundingBox();
@@ -181,7 +173,7 @@ test("outside release, cancellation and capture loss cannot leave a ghost node d
 });
 
 test("photo dragging settles once and stays selected, while only short clicks open its lightbox", async ({ page }) => {
-  const failures = runtimeFailures(page);
+  const failures = collectRuntimeFailures(page);
   await openGallery(page);
   await page.locator(nodeSelector).nth(4).click();
   await page.waitForTimeout(90); // A new drag must cancel an unfinished node selection.
@@ -227,7 +219,7 @@ test.describe("native mobile gestures", () => {
 
   test("holding and native swiping the nodes cannot fight autoplay or accidentally select a photo", async ({ page, browserName }, testInfo) => {
     test.skip(browserName !== "chromium", "Native CDP touch input requires Chromium; physical Safari remains a separate check.");
-    const failures = runtimeFailures(page);
+    const failures = collectRuntimeFailures(page);
     await openGallery(page);
     const rail = page.locator(railSelector);
     await rail.evaluate((element) => {
@@ -302,7 +294,7 @@ test.describe("native mobile gestures", () => {
 });
 
 test("reduced motion selects the exact photo without an animated detour", async ({ page }) => {
-  const failures = runtimeFailures(page);
+  const failures = collectRuntimeFailures(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openGallery(page);
   await page.locator(nodeSelector).nth(3).click();
@@ -312,4 +304,139 @@ test("reduced motion selects the exact photo without an animated detour", async 
   expect(state.opacity).toBe("1");
   expect(state.paused).toBe(true);
   expect(failures).toEqual([]);
+});
+
+test("mobile navigation fits all destinations in one row and touch-style gallery drag stays under user control", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const runtimeFailures = collectRuntimeFailures(page);
+  await page.goto("/#fleet-signal", { waitUntil: "domcontentloaded" });
+  await expect(page.locator(".command-nav")).toBeVisible();
+
+  const mobileNavigation = await page.locator(".nav-item").evaluateAll((links) =>
+    links.map((link) => ({ display: getComputedStyle(link).display, title: link.querySelector("strong")?.textContent })));
+  expect(mobileNavigation).toHaveLength(6);
+  expect(mobileNavigation.map(({ title }) => title)).toEqual([
+    "舰队定位",
+    "选择航向",
+    "团建图册",
+    "加入舰队",
+    "蓝图查询",
+    "维科洛查询",
+  ]);
+  mobileNavigation.forEach(({ display }) => expect(display).not.toBe("none"));
+  const navigationRail = await page.locator(".nav-links").evaluate((rail) => ({
+    clientWidth: rail.clientWidth,
+    scrollWidth: rail.scrollWidth,
+    overflowX: getComputedStyle(rail).overflowX,
+    columns: getComputedStyle(rail).gridTemplateColumns.split(" ").length,
+  }));
+  expect(navigationRail.overflowX).toBe("hidden");
+  expect(navigationRail.scrollWidth).toBe(navigationRail.clientWidth);
+  expect(navigationRail.columns).toBe(6);
+  for (const item of await page.locator(".nav-item").all()) await expect(item).toBeInViewport();
+  for (const caption of await page.locator(".nav-item small").all()) await expect(caption).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  const stableBefore = await page.evaluate(() => ({
+    fullHeight: getComputedStyle(document.documentElement).getPropertyValue("--gvy-mobile-full-height").trim(),
+    heroHeight: document.querySelector("[data-hero-sequence]")?.getBoundingClientRect().height,
+    navWillChange: getComputedStyle(document.querySelector(".command-nav")).willChange,
+  }));
+  expect(stableBefore.fullHeight).toBe("844px");
+  expect(stableBefore.navWillChange).toContain("transform");
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.waitForTimeout(300);
+  const stableAfterHeightOnlyResize = await page.evaluate(() => ({
+    fullHeight: getComputedStyle(document.documentElement).getPropertyValue("--gvy-mobile-full-height").trim(),
+    heroHeight: document.querySelector("[data-hero-sequence]")?.getBoundingClientRect().height,
+  }));
+  expect(stableAfterHeightOnlyResize.fullHeight).toBe(stableBefore.fullHeight);
+  expect(stableAfterHeightOnlyResize.heroHeight).toBeCloseTo(stableBefore.heroHeight, 3);
+  await page.mouse.wheel(0, 900);
+  await page.waitForTimeout(300);
+  const downwardPosition = await page.evaluate(() => window.scrollY);
+  await page.mouse.wheel(0, -500);
+  await page.waitForTimeout(180);
+  const upwardPosition = await page.evaluate(() => window.scrollY);
+  expect(upwardPosition).toBeLessThan(downwardPosition);
+  await expect(page.locator(".command-nav")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  const galleryViewport = page.locator(".archive-grid-viewport");
+  await galleryViewport.scrollIntoViewIfNeeded();
+  await page.locator("[data-archive-carousel-toggle]").click();
+  const before = await galleryViewport.evaluate((element) => element.scrollLeft);
+  const bounds = await galleryViewport.boundingBox();
+  expect(bounds).not.toBeNull();
+  const startX = bounds.x + bounds.width * 0.72;
+  const endX = bounds.x + bounds.width * 0.28;
+  const y = bounds.y + bounds.height * 0.5;
+  await galleryViewport.evaluate((element, points) => {
+    const createTouch = (clientX) => new Touch({
+      identifier: 7,
+      target: element,
+      clientX,
+      clientY: points.y,
+      pageX: clientX,
+      pageY: points.y,
+      screenX: clientX,
+      screenY: points.y,
+    });
+    const dispatch = (type, activeX, changedX = activeX) => element.dispatchEvent(new TouchEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      touches: activeX == null ? [] : [createTouch(activeX)],
+      targetTouches: activeX == null ? [] : [createTouch(activeX)],
+      changedTouches: [createTouch(changedX)],
+    }));
+    dispatch("touchstart", points.startX);
+    dispatch("touchmove", points.endX);
+    dispatch("touchend", null, points.endX);
+  }, { startX, endX, y });
+  const after = await galleryViewport.evaluate((element) => element.scrollLeft);
+  expect(Math.abs(after - before)).toBeGreaterThan(50);
+  await expect(page.locator("[data-archive-dialog]")).not.toHaveAttribute("open", "");
+
+  expect(runtimeFailures).toEqual([]);
+});
+
+test("cached page lifecycle preserves exactly one controller and gallery interaction", async ({ page }) => {
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const lifecycle = await page.evaluate(() => {
+    const controller = window.__gvyCinematicHomepage;
+    const count = document.querySelectorAll("[data-archive-clone]").length;
+    for (let i = 0; i < 3; i++) {
+      dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+      dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+    }
+    return { same: window.__gvyCinematicHomepage === controller, count,
+      after: document.querySelectorAll("[data-archive-clone]").length };
+  });
+  expect(lifecycle.same).toBe(true);
+  expect(lifecycle.count).toBeGreaterThan(0);
+  expect(lifecycle.after).toBe(lifecycle.count);
+  await page.locator("[data-archive-carousel-toggle]").scrollIntoViewIfNeeded();
+  await page.locator("[data-archive-carousel-toggle]").click();
+  await expect(page.locator("[data-archive-index]")).toHaveAttribute("data-carousel-state", "paused");
+  await page.goto("/404.html");
+  await page.goBack({ waitUntil: "commit" });
+  await expect.poll(() => page.evaluate(() => !!window.__gvyCinematicHomepage)).toBe(true);
+});
+
+test("a legally reduced two-photo gallery still supports nodes, cloning and the correct lightbox", async ({ page }) => {
+  await page.route("http://127.0.0.1:8001/", async (route) => {
+    const response = await route.fetch();
+    const html = await response.text();
+    const gallery = parseGalleryState(html);
+    const body = removeGalleryItems(html, gallery.items.slice(2).map((item) => item.number));
+    await route.fulfill({ response, body });
+  });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("[data-archive-grid] [data-archive-clone]")).toHaveCount(2);
+  const photo = page.locator("[data-archive-grid] button[data-archive-open]").nth(1);
+  const expected = await photo.locator("source").getAttribute("srcset");
+  await photo.click();
+  await expect(page.locator("[data-archive-dialog-image]")).toHaveAttribute("srcset", expected);
+  await page.locator("[data-archive-close]").click();
 });
