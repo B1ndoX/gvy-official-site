@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import tls from "node:tls";
-import { assertSyncHealth } from "./lib/rsi-sync-release.mjs";
+import { assertSyncHealth } from "./lib/rsi-members.mjs";
 
 import {
   CERTIFICATE_CRITICAL_DAYS,

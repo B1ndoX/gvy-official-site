@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, writeFile, mkdir, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { syncMembers, parseFirstPage, fetchMembers, hash, decodeRoster, ROSTER_PATH, validateRosterAssets } from "../scripts/lib/rsi-members.mjs";
-import { assertReadyToPromote, verifiedStatusReports, assertSyncHealth, assertPublished, REQUIRED_CHECKS } from "../scripts/lib/rsi-sync-release.mjs";
+import { syncMembers, parseFirstPage, fetchMembers, hash, decodeRoster, ROSTER_PATH, validateRosterAssets, assertSyncHealth } from "../scripts/lib/rsi-members.mjs";
+import { assertReadyToPromote, verifiedStatusReports, assertPublished, REQUIRED_CHECKS } from "../scripts/lib/rsi-sync-release.mjs";
 
 const png = Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000b49444154789c636000020000050001a5f645400000000049454e44ae426082", "hex");
 const record = (handle, name = handle) => ({ handle, name, rank: "星舰船员", avatar: `/media/${handle}/avatar/example.png` });

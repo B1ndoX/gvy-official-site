@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
 import notFoundHandler from "../edge-functions/[[default]].js";
 import { middleware } from "../middleware.js";
@@ -138,12 +140,27 @@ test("EdgeOne catch-all returns the branded document with a real 404 status", as
   assert.doesNotMatch(notFoundPage, /星际远航者/);
 });
 
-test("scheduled production monitoring covers live pages, media and expiry alerts", () => {
+test("production monitor entry points start with only the workflow's sparse checkout", () => {
   const sparseFiles = monitorWorkflow.match(/sparse-checkout: \|\n([\s\S]*?)\n\s+sparse-checkout-cone-mode:/)?.[1];
   assert.ok(sparseFiles, "Monitor checkout must declare its source inputs");
+  const inputs = sparseFiles.trim().split("\n").map(line => line.trim());
   for (const file of [".node-version", ".nvmrc", "edgeone.json", "package.json", "package-lock.json"]) {
-    assert.ok(sparseFiles.split("\n").some(line => line.trim() === "/" + file), `Node guard input missing: ${file}`);
+    assert.ok(inputs.includes("/" + file), `Node guard input missing: ${file}`);
   }
+  const readFlags = inputs.map(path => `--allow-fs-read=${fileURLToPath(new URL("." + path, root))}`);
+  // Stop on the first fetch. An import error or an early return must not pass.
+  const reachedFetch = 42;
+  for (const entry of ["check-node", "monitor-production", "check-edgeone-media"]) {
+    const result = spawnSync(process.execPath, [
+      "--permission", ...readFlags, "--input-type=module", "-e",
+      `globalThis.fetch = () => process.exit(${reachedFetch}); await import("./scripts/${entry}.mjs");`,
+    ], { cwd: root, env: {}, encoding: "utf8", timeout: 10000 });
+    assert.equal(result.status, entry === "check-node" ? 0 : reachedFetch,
+      `${entry} could not start from the monitor checkout: ${result.error || result.stderr}`);
+  }
+});
+
+test("scheduled production monitoring covers live pages, media and expiry alerts", () => {
   assert.match(packageJson.scripts["monitor:production"], /monitor-production\.mjs/);
   assert.match(monitorWorkflow, /cron:\s*"17 \*\/6 \* \* \*"/);
   assert.match(monitorWorkflow, /scripts\/monitor-production\.mjs/);

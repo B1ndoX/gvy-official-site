@@ -14,6 +14,17 @@ export function decodeRoster(source) {
   assert.ok(source.startsWith(PREFIX) && source.endsWith(";\n"), "invalid roster envelope");
   return JSON.parse(source.slice(PREFIX.length, -2));
 }
+
+// Production Monitor reads only the weekly status record, without release tooling.
+export function assertSyncHealth(status, now = Date.now()) {
+  assert.equal(status.schemaVersion, 1);
+  assert.equal(status.success, true, "last RSI member sync failed; inspect its run");
+  const age = now - Date.parse(status.checkedAt);
+  assert.ok(Number.isFinite(age) && age >= -300000 && age < 10 * 86400000, "weekly RSI sync is stale (>10 days)");
+  assert.match(status.publishedCommit, /^[a-f0-9]{40}$/);
+  assert.ok(Number.isInteger(status.memberCount) && status.memberCount > 0);
+}
+
 function text(value) {
   const named = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " " };
   return value.replace(/<[^>]*>/g, "").replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (_, entity) => {
