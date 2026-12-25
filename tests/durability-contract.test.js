@@ -43,7 +43,12 @@ test("development and cloud builds use the same exact Node version", async () =>
   assert.match(verifyWorkflow, /node-version-file:\s*\.node-version/);
   assert.ok(verifyWorkflow.includes("name: Deployable site on Node 24"));
   assert.ok(verifyWorkflow.includes("name: Affected tools and browser checks on Node 24"));
-  assert.match(verifyWorkflow, /ffmpeg@7/);
+  assert.match(verifyWorkflow, /ffmpeg-macos-x86_64-v7\.1/);
+  assert.match(verifyWorkflow, /FFMPEG_SHA256: [0-9a-f]{64}\b/);
+  const checksum = verifyWorkflow.indexOf("shasum -a 256 -c -");
+  assert.ok(checksum > 0 && checksum < verifyWorkflow.indexOf("unzip -p"));
+  assert.match(verifyWorkflow, /GVY_FFMPEG/);
+  assert.doesNotMatch(verifyWorkflow, /brew install ffmpeg/);
   assert.match(verifyWorkflow, /libwebp/);
 });
 

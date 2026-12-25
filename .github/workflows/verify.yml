@@ -144,6 +144,7 @@ jobs:
     timeout-minutes: 15
     env:
       GVY_VERIFICATION_PLAN: ${{ needs.plan.outputs.plan }}
+      FFMPEG_SHA256: 9d2baaf867088508d4a3458e61eeb30e945c4ad8016025545f66c4b5aaef0a61
     steps:
       - uses: actions/checkout@v6
         with:
@@ -153,16 +154,27 @@ jobs:
           node-version-file: .node-version
           cache: npm
           cache-dependency-path: package-lock.json
+      # Extract just the pinned FFmpeg executable. Never install the Python package.
+      - uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/ffmpeg.whl
+          key: gallery-ffmpeg-${{ env.FFMPEG_SHA256 }}
       - name: Check the native publisher with WebP support
+        shell: bash
         run: |
           node scripts/check-node.mjs
           node scripts/run-verification.mjs validate
           npm ci --ignore-scripts
-          if ! ffmpeg -hide_banner -encoders 2>/dev/null | grep libwebp >/dev/null; then
-            brew install ffmpeg@7
-            export PATH="$(brew --prefix ffmpeg@7)/bin:$PATH"
+          wheel="$RUNNER_TEMP/ffmpeg.whl"
+          if [ ! -f "$wheel" ]; then
+            curl --fail --location --retry 2 --max-time 90 --output "$wheel" \
+              'https://files.pythonhosted.org/packages/da/58/87ef68ac83f4c7690961bce288fd8e382bc5f1513860fc7f90a9c1c1c6bf/imageio_ffmpeg-0.6.0-py3-none-macosx_10_9_intel.macosx_10_9_x86_64.whl'
           fi
-          ffmpeg -hide_banner -encoders 2>/dev/null | grep libwebp
+          echo "$FFMPEG_SHA256  $wheel" | shasum -a 256 -c -
+          export GVY_FFMPEG="$RUNNER_TEMP/ffmpeg"
+          unzip -p "$wheel" imageio_ffmpeg/binaries/ffmpeg-macos-x86_64-v7.1 > "$GVY_FFMPEG"
+          chmod +x "$GVY_FFMPEG"
+          "$GVY_FFMPEG" -hide_banner -encoders | grep libwebp
           node scripts/run-verification.mjs gallery
 
   tools:
