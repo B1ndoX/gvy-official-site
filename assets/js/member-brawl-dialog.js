@@ -19,6 +19,7 @@ export function initMemberBrawlDialog({
   const restorers = Array.from(dialog?.querySelectorAll?.("[data-member-brawl-restore]") || []);
   const openers = Array.from(root?.querySelectorAll?.("[data-member-brawl-open]") || []);
   const hub = dialog?.querySelector?.("[data-game-hub]");
+  const homeLink = dialog?.querySelector?.("[data-game-home]");
   const toolbar = dialog?.querySelector?.("[data-game-toolbar]");
   const backButton = dialog?.querySelector?.("[data-game-back]");
   const title = dialog?.querySelector?.("[data-game-title]");
@@ -243,6 +244,7 @@ export function initMemberBrawlDialog({
     leaveFullscreen();
     shipCache.stop();
     setState("closed");
+    if (homeLink) homeLink.hidden = true;
     if (dialog.open) dialog.close();
     unlockScroll();
     // Unloading the document runs the arena's pagehide cleanup and saves its
@@ -251,6 +253,14 @@ export function initMemberBrawlDialog({
     applyFit();
     restoreFocus?.focus?.({ preventScroll: true });
     restoreFocus = null;
+  };
+  const returnHome = (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    view.history.replaceState(view.history.state, "", homeLink.href);
+    event.preventDefault();
+    close();
+    view.scrollTo({ top: 0, behavior: "instant" });
+    root.querySelector(".fleet-brand")?.focus({ preventScroll: true });
   };
   const dismiss = () => { if (canDock()) minimize(); else close(); };
   const open = (event) => {
@@ -347,6 +357,7 @@ export function initMemberBrawlDialog({
   for (const button of openers) button.addEventListener("click", open);
   for (const button of restorers) button.addEventListener("click", open);
   for (const button of choices) button.addEventListener("click", chooseGame);
+  homeLink?.addEventListener("click", returnHome);
   backButton?.addEventListener("click", backToHub);
   closeButton?.addEventListener("click", dismiss);
   minimizeButton?.addEventListener("click", minimize);
@@ -364,7 +375,10 @@ export function initMemberBrawlDialog({
   view?.addEventListener?.("message", onMessage);
   updateGame("");
   setState("closed");
-  if (new URLSearchParams(view?.location?.search || "").get("open") === "games") open();
+  if (new URLSearchParams(view?.location?.search || "").get("open") === "games") {
+    if (homeLink) homeLink.hidden = false;
+    open();
+  }
 
   return {
     open, close, minimize, requestFit,
@@ -374,6 +388,7 @@ export function initMemberBrawlDialog({
       for (const button of openers) button.removeEventListener("click", open);
       for (const button of restorers) button.removeEventListener("click", open);
       for (const button of choices) button.removeEventListener("click", chooseGame);
+      homeLink?.removeEventListener("click", returnHome);
       backButton?.removeEventListener("click", backToHub);
       closeButton?.removeEventListener("click", dismiss);
       minimizeButton?.removeEventListener("click", minimize);

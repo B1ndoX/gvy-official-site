@@ -1,7 +1,15 @@
 import { defineConfig } from "@playwright/test";
 
+const playback = /[\\/]video-playback\.spec\.js$/;
+
 export default defineConfig({
   testDir: "./tests/e2e",
+  // Start the timed playback measurements in a fresh browser. Keep the same
+  // browser channel, assertions and worker budget for both groups.
+  projects: [
+    { name: "playback", testMatch: playback },
+    { name: "site", testIgnore: playback },
+  ],
   timeout: 45_000,
   expect: { timeout: 10_000 },
   fullyParallel: false,

@@ -2,8 +2,7 @@ import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
 import { execFileSync } from "node:child_process";
 import { readFile, appendFile, writeFile } from "node:fs/promises";
-import { verificationPlan, hasPassedVerification, isCardPreviewOnlyChange } from "./lib/verification-plan.mjs";
-import {isManagedGalleryOnlyChange} from '../tools/gallery-publisher/lib/gallery-html.mjs';
+import { verificationPlan, hasPassedVerification, proveContentChanges } from "./lib/verification-plan.mjs";
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 const sha = (value) => /^[a-f0-9]{40}$/.test(value || "") && !/^0+$/.test(value);
@@ -57,20 +56,19 @@ if (sha(base)) {
   git("fetch", "--no-tags", "--depth=1", "origin", base);
   paths = execFileSync("git", ["diff", "--no-renames", "--name-only", "-z", base, head], { encoding: "utf8" }).split("\0").filter(Boolean);
 } else full = true;
-let managedGallery = false, previewOnly = false;
-if (!full && !verifiedMerge && paths.includes("index.html")) {
+let proof = {};
+if (!full && !verifiedMerge) {
   try {
-    const htmlAt = revision => new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
-      execFileSync("git", ["show", revision + ":index.html"], { maxBuffer: 8 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] })
-    );
-    const before = htmlAt(base), after = htmlAt(head);
-    previewOnly = isCardPreviewOnlyChange(before, after);
-    if (!previewOnly) managedGallery = isManagedGalleryOnlyChange(before, after);
+    proof = proveContentChanges(paths, path => [base, head].map(revision =>
+      new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
+        execFileSync("git", ["show", revision + ":" + path], { maxBuffer: 8 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] })
+      )));
   } catch (error) {
+    full = true;
     console.log("Could not prove a scoped homepage change; using full verification:", error.message);
   }
 }
-const plan = verificationPlan(paths, { full, verifiedMerge, managedGallery, previewOnly });
+const plan = verificationPlan(paths, { full, verifiedMerge, ...proof });
 console.log(JSON.stringify({ head, base, paths, plan }, null, 2));
 await writeFile("verification-plan.json", JSON.stringify(plan, null, 2) + "\n");
 if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, Object.entries({ plan: JSON.stringify(plan), tools: plan.tools, ship: plan.ship, publisher: plan.publisher, media: plan.media, browser: plan.browser }).map(([key, value]) => `${key}=${value}\n`).join(""));

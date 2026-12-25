@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {createHash} from 'node:crypto';
+import {proveContentChanges} from '../scripts/lib/verification-plan.mjs';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {mkdtemp,writeFile,readFile,rm,chmod,mkdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -9,6 +11,112 @@ import {galleryFixture} from '../tools/gallery-publisher/tests/fixtures.mjs';
 import {appendGalleryBatch,removeGalleryItems} from '../tools/gallery-publisher/lib/gallery-html.mjs';
 
 const root=resolve(new URL('..',import.meta.url).pathname);
+function planFor(files, extra = []) {
+  const paths = [...Object.keys(files), ...extra];
+  return verificationPlan(paths, proveContentChanges(paths, name => files[name]));
+}
+
+test('adding and replacing hero selections keeps only video checks when the CSP hash follows the bootstrap exactly', async () => {
+  const html = await readFile(join(root,'index.html'),'utf8');
+  const hash = text => createHash('sha256').update(text.match(/<script>([\s\S]+?)<\/script>/)[1]).digest('base64');
+  const config = text => "script-src 'self' 'sha256-" + hash(text) + "'; object-src 'none'";
+  const slot = html.match(/        \{\s*id: "01",[^}]+},/)[0];
+  const added = html.replace(slot, slot + '\n' + slot.replaceAll('01','98'));
+  const replaced = html.replace(/(fleet-hero-01-1080p-v)\d+/, (_, prefix) => prefix + '999');
+  for (const next of [added, replaced]) {
+    assert.notEqual(next, html);
+    const files = {'index.html':[html, next], 'edgeone.json':[config(html), config(next)]};
+    const scoped = planFor(files, ['config/production-media.json','assets/js/hero-video-controller.js','tests/media-contract.test.js']);
+    assert.equal(scoped.mode, 'affected');
+    assert.equal(scoped.media, true);
+    assert.equal(scoped.publisher || scoped.ship, false);
+    assert.deepEqual(scoped.suites, BROWSER_SUITES.media);
+    for (const bad of [config(next) + ' extra', config(html), config(next).replace('none', 'self')]) {
+      assert.equal(planFor({...files, 'edgeone.json':[config(html),bad]}).mode,'full');
+    }
+    for (const bad of [next + '\n', next.replace('const now', 'let now'), next.replace('video: "', 'video: fn() + "'), next.replace('./assets/hero-random/', '//other.invalid/')]) {
+      assert.equal(planFor({'index.html':[html, bad]}).mode, 'full');
+    }
+  }
+  const motion = html.replace(/(combat-mobile-1280-v)\d+/, (_, prefix) => prefix + '999');
+  assert.deepEqual(planFor({'index.html':[html, motion]}).suites, BROWSER_SUITES.media);
+  assert.equal(verificationPlan(['edgeone.json','config/production-media.json']).mode, 'full');
+});
+
+test('chooser changes keep the game integrations without selecting native album, ship simulation or video timing', async () => {
+  const html = await readFile(join(root,'index.html'),'utf8');
+  const changed = html.replace('星远舰队官网', '回到星远舰队官网');
+  const css = '.member-brawl-dialog-home { color: gold; }';
+  const files = {'index.html':[html,changed], 'assets/cinematic-homepage.css':[css,css.replace('gold','white')]};
+  const plan = planFor(files,['assets/js/member-brawl-dialog.js','tests/e2e/fleet-game-hub.spec.js']);
+  assert.equal(plan.mode,'affected');
+  assert.equal(plan.publisher || plan.media || plan.ship, false);
+  assert.deepEqual(plan.suites,[...BROWSER_SUITES.hub].sort());
+  const moved = planFor({...files,'assets/cinematic-homepage.css':[css,css.replace('.member-brawl-dialog-home','.hero-media')]});
+  assert.ok(moved.media && moved.suites.includes('fleet-game-hub.spec.js') && !moved.publisher);
+  for (const bad of ['.member-brawl-dialog-home, body', '.fleet-game-heading + .archive-grid', '.hero-media ~ body', ':root']) {
+    assert.equal(planFor({...files,'assets/cinematic-homepage.css':[css, css.replace('.member-brawl-dialog-home',bad)]}).mode,'full');
+  }
+  for (const bad of [changed + '\n', changed.replace('data-game-home href="/"','data-game-home href="//other.invalid"'),
+    changed.replace('data-game-home ', 'data-game-home onclick="run()" '),
+    changed.replace(/(data-game-teaser="flight"[^>]*?)muted loop/, '$1loop'),
+    changed.replace('<iframe ', '<IFRAME src="//other.invalid"></IFRAME><iframe '),
+    changed.replace('data-game-home ', 'data-game-home data-archive-open="0" '),
+    changed.replace('<iframe ', '<script>unexpected()</script><iframe ')]) {
+    assert.notEqual(bad, changed);
+    assert.equal(planFor({'index.html':[html,bad]}).mode,'full');
+  }
+  assert.equal(planFor(files,['scripts/plan-verification.mjs']).mode,'full');
+  const combined = planFor(files, ['games/ship-battle/src/App.tsx','config/production-media.json']);
+  assert.ok(combined.ship && combined.media && !combined.publisher);
+  assert.ok(combined.suites.includes('video-playback.spec.js'));
+});
+
+test('one homepage containing a canonical album operation and other proven changes selects their union', async () => {
+  const html = await readFile(join(root,'index.html'),'utf8');
+  const next = Number(html.match(/data-archive-high-watermark="(\d+)"/)[1]) + 1;
+  const updated = appendGalleryBatch(html,[{number:next, fallbackName:'team-'+next+'.png',width:1280,height:720}])
+    .replace('星远舰队官网','回到星远舰队官网')
+    .replace(/(combat-mobile-1280-v)\d+/, (_, prefix) => prefix + '999');
+  const combined = planFor({'index.html':[html,updated]});
+  assert.equal(combined.mode,'affected');
+  assert.ok(combined.publisher && combined.media && !combined.ship);
+  assert.deepEqual(combined.suites, [...new Set([...BROWSER_SUITES.gallery,...BROWSER_SUITES.media,...BROWSER_SUITES.hub])].sort());
+  assert.equal(planFor({'index.html':[html,updated+'\n']}).mode,'full');
+  assert.throws(()=>validateGateResults(combined,{plan:'success',gallery:'skipped',game:'skipped',tools:'success'}));
+});
+
+test('joined style edits select each proven area and reject global selectors and dependency changes', () => {
+  const css = '.archive-grid img{width:95%}.fleet-game-card{width:90%}.hero-media{opacity:1}';
+  const pair = next => ({'assets/cinematic-homepage.css':[css,next]});
+  const changed = css.replace('95%', '94%').replace('90%', '89%');
+  const two = planFor(pair(changed));
+  assert.equal(two.mode,'affected');
+  assert.equal(two.media || two.publisher || two.ship, false);
+  assert.deepEqual(two.suites,[...BROWSER_SUITES.hub,...BROWSER_SUITES.gallery].sort());
+  assert.equal(planFor(pair(changed.replace('opacity:1','opacity:.8'))).media,true);
+  assert.equal(planFor(pair(changed+'.fleet-game-card,html{display:none}')).mode,'full');
+  assert.equal(planFor(pair(changed),['package-lock.json']).mode,'full');
+  assert.equal(verificationPlan(['assets/member-arena.css.bak']).mode,'full');
+});
+
+test('content-specific contract fixtures cannot hide unrelated configuration edits', async () => {
+  const html = await readFile(join(root,'index.html'),'utf8');
+  const testFile = 'tests/durability-contract.test.js';
+  const code = await readFile(join(root,testFile),'utf8');
+  const counts = code.replace(/(media\.heroAssets\.length, )\d+/, (_, prefix) => prefix+'13');
+  const changed = html.replace(/(fleet-hero-01-1080p-v)\d+/, (_, prefix) => prefix+'999');
+  const files = {'index.html':[html,changed], [testFile]:[code, counts]};
+  assert.equal(planFor(files).mode,'affected');
+  assert.equal(planFor({...files,[testFile]:[code,counts+'\n']}).mode,'full');
+  assert.equal(planFor({[testFile]:[code,counts]}).mode,'full');
+  const contract = 'tests/homepage-contract.test.js';
+  const base = await readFile(join(root,contract),'utf8');
+  const updated = base.replace(/("[a-f0-9]{64}")/, '"'+ '0'.repeat(64)+'"');
+  const arena = planFor({[contract]:[base,updated]}, ['assets/fleet-command-brawl.js']);
+  assert.ok(arena.suites.includes('arena-window.spec.js') && !arena.publisher && !arena.media);
+});
+
 test('ship changes select game checks and entries, without unrelated media or arena suites',()=>{
  const p=verificationPlan(['games/ship-battle/src/render/WeaponEffects.ts']);
  assert.equal(p.ship,true);assert.equal(p.media,false);assert.equal(p.publisher,false);

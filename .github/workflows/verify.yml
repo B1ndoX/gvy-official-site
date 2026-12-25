@@ -215,7 +215,7 @@ jobs:
         if: needs.plan.outputs.browser == 'true'
         run: |
           # MP4 playback requires H.264 support in the Linux browser.
-          if [ "${{ needs.plan.outputs.media }}" = true ]; then
+          if [ "${{ needs.plan.outputs.media == 'true' || contains(fromJSON(needs.plan.outputs.plan).suites, 'production-smoke.spec.js') }}" = true ]; then
             google-chrome --version
             echo "GVY_BROWSER_CHANNEL=chrome" >> "$GITHUB_ENV"
           else

@@ -134,3 +134,38 @@ test('an unresponsive cache cannot block a 101-member fleet from opening ship ba
   await page.locator('[data-game-select="ships"]').click();
   await expect.poll(() => page.evaluate(() => window.acceptedCount)).toBe(100);
 });
+
+test('a direct game link offers a same-page return home in the expanded chooser only', async ({ page }) => {
+  await page.goto('/?open=games#fleet-games', {waitUntil: 'domcontentloaded'});
+  const home = page.getByRole('link', {name: '星远舰队官网', exact: true});
+  const dialog = page.locator('[data-member-brawl-dialog]');
+  await expect(home).toBeVisible();
+  for (const [width,height] of [[1440,900],[3840,2160],[768,1024],[390,844],[320,568]]) {
+    await page.setViewportSize({width,height});
+    await expect.poll(() => home.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      const title = document.querySelector('#fleet-game-heading').getBoundingClientRect();
+      const other = document.querySelector('[data-member-brawl-minimize]:not([hidden]),[data-member-brawl-close]').getBoundingClientRect();
+      return box.left > title.right && box.right < other.left && box.height >= 44 && box.top >= 0;
+    })).toBe(true);
+  }
+  await page.setViewportSize({width:1440,height:900});
+  await page.locator('[data-member-brawl-minimize]').click();
+  await expect(home).toBeHidden();
+  await page.locator('.member-brawl-dock-preview').click();
+  await expect(home).toBeVisible();
+  await page.locator('[data-game-select="members"]').click();
+  await expect(home).toBeHidden();
+  await page.locator('[data-game-back]').click();
+  const initial = await page.evaluate(() => performance.timeOrigin);
+  await home.click();
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(new URL('/',page.url()).href);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(initial);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await expect(dialog).toBeHidden();
+  await page.locator('[data-member-brawl-open]').evaluate(button => button.click());
+  await expect(dialog).toBeVisible();
+  await expect(home).toBeHidden();
+});
