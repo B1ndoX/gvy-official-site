@@ -10,8 +10,8 @@ export const BROWSER_SUITES = {
   flight: ["pixel-flight.spec.js", "flight-touch-layout.spec.js", "game-landscape.spec.js", "fleet-game-hub.spec.js"],
   gallery: ["archive-interaction.spec.js"],
   previews: ["game-card-previews.spec.js"],
-  hub: ["arena-window.spec.js", "fleet-game-hub.spec.js", "ship-release-entry.spec.js", "game-landscape.spec.js", "pixel-flight.spec.js", "flight-touch-layout.spec.js", "game-card-previews.spec.js", "production-smoke.spec.js"],
-  media: ["production-smoke.spec.js", "video-playback.spec.js"],
+  hub: ["arena-window.spec.js", "fleet-game-hub.spec.js", "ship-release-entry.spec.js", "game-landscape.spec.js", "pixel-flight.spec.js", "flight-touch-layout.spec.js", "game-card-previews.spec.js", "member-smoke.spec.js"],
+  media: ["homepage-media.spec.js", "video-playback.spec.js"],
 };
 const knownSuites = new Set(Object.values(BROWSER_SUITES).flat());
 const documentation = (path) => /^(?:README|ARCHITECTURE|OPERATIONS|CHANGELOG|上下文)\.md$/.test(path) || /^games\/ship-battle\/(?:README\.md|docs\/.*\.md)$/.test(path);
@@ -193,8 +193,8 @@ export function verificationPlan(paths, { full = false, verifiedMerge = false, m
     else if (/^games\/pixel-flight\/(?:src\/|runtime\/|(?:runtime-manifest\.json|index\.html|audio-replacements\.json|THIRD_PARTY_NOTICES\.md)$)/.test(path) || /^(?:cloud-functions\/api\/flight-leaderboard|tests\/flight-leaderboard\.test)\.js$/.test(path)) suite("flight");
     else if (["assets/js/member-brawl-dialog.js", "tests/member-brawl-dialog.test.js", "tests/game-recovery.test.js"].includes(path)) suite("hub");
     else if (path.startsWith("games/ship-battle/")) { plan.ship = true; suite("ship"); }
-    else if (/^(?:assets\/js\/fleet-members\.js|config\/rsi-member-source\.json|assets\/member-avatars\/[^/]+)$/.test(path)) { suite("ship"); selected.add("production-smoke.spec.js"); }
-    else if ((path === "tests/homepage-contract.test.js" && arenaHashes) || /^(?:assets\/fleet-command-brawl\.js$|member-brawl\.html$|assets\/(?:member-brawl|member-arena|fleet-command)\.css$|assets\/arena\/|assets\/js\/member-arena-[\w-]+\.js$|tests\/member-arena-[\w-]+\.test\.js$)/.test(path)) { suite("arena"); suite("ship"); selected.add("production-smoke.spec.js"); }
+    else if (/^(?:assets\/js\/fleet-members\.js|config\/rsi-member-source\.json|assets\/member-avatars\/[^/]+)$/.test(path)) { suite("ship"); selected.add("member-smoke.spec.js"); }
+    else if ((path === "tests/homepage-contract.test.js" && arenaHashes) || /^(?:assets\/fleet-command-brawl\.js$|member-brawl\.html$|assets\/(?:member-brawl|member-arena|fleet-command)\.css$|assets\/arena\/|assets\/js\/member-arena-[\w-]+\.js$|tests\/member-arena-[\w-]+\.test\.js$)/.test(path)) { suite("arena"); suite("ship"); selected.add("member-smoke.spec.js"); }
     else if (path === 'tools/gallery-publisher/lib/gallery-html.mjs') all('The canonical gallery operations and CI scope proof changed');
     else if (path.startsWith("tools/gallery-publisher/")) { plan.publisher = true; suite("gallery"); }
     else if (/^(?:assets\/gallery\/|assets\/js\/archive-(?:carousel|lightbox)\.js$|tests\/archive-(?:carousel|lightbox)\.test\.js$)/.test(path)) suite("gallery");

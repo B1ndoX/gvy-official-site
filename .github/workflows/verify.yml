@@ -43,8 +43,19 @@ jobs:
       browser: ${{ steps.scope.outputs.browser }}
     steps:
       - uses: actions/checkout@v6
-        with:
+        # Only the planner and result gate need this small set. The planner
+        # reads changed paths and proof blobs from Git, not the working tree.
+        with: &verification-inputs
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          sparse-checkout: |
+            /.node-version
+            /.nvmrc
+            /edgeone.json
+            /package.json
+            /package-lock.json
+            /scripts/
+            /tools/gallery-publisher/lib/gallery-html.mjs
+          sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v6
         with:
           node-version-file: .node-version
@@ -124,8 +135,7 @@ jobs:
       GVY_TOOLS_RESULT: ${{ needs.tools.result }}
     steps:
       - uses: actions/checkout@v6
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+        with: *verification-inputs
       - uses: actions/setup-node@v6
         with:
           node-version-file: .node-version
@@ -215,7 +225,7 @@ jobs:
         if: needs.plan.outputs.browser == 'true'
         run: |
           # MP4 playback requires H.264 support in the Linux browser.
-          if [ "${{ needs.plan.outputs.media == 'true' || contains(fromJSON(needs.plan.outputs.plan).suites, 'production-smoke.spec.js') }}" = true ]; then
+          if [ "${{ needs.plan.outputs.media == 'true' || contains(fromJSON(needs.plan.outputs.plan).suites, 'member-smoke.spec.js') }}" = true ]; then
             google-chrome --version
             echo "GVY_BROWSER_CHANNEL=chrome" >> "$GITHUB_ENV"
           else

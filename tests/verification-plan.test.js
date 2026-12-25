@@ -188,6 +188,8 @@ async function checkCommittedHtml(before,cases,suites){
    await writeFile(join(dir,'index.html'),sample.after);const asset=gallery?'assets/gallery/team-19.png':'assets/game-previews/next.webm';
    await mkdir(join(dir,asset,'..'),{recursive:true});await writeFile(join(dir,asset),'scope fixture');
    git('add','.');git('commit','-m','html candidate');git('remote','add','origin',dir);
+   // The planning job sees neither the working HTML nor the media files.
+   git('sparse-checkout','set','--no-cone','/scripts/');
    await writeFile(join(dir,'event.json'),JSON.stringify({pull_request:{base:{sha:base}},inputs:{managedGallery:true,previewOnly:true}}));
    execFileSync(process.execPath,[resolve(root,'scripts/plan-verification.mjs')],{cwd:dir,env:{...process.env,GITHUB_EVENT_NAME:'pull_request',GITHUB_OUTPUT:'',GITHUB_STEP_SUMMARY:'',GITHUB_REPOSITORY:'fixture/site',GITHUB_EVENT_PATH:join(dir,'event.json')},stdio:'pipe'});
    const plan=JSON.parse(await readFile(join(dir,'verification-plan.json'),'utf8'));assert.equal(plan.mode,sample.mode);
@@ -198,8 +200,22 @@ async function checkCommittedHtml(before,cases,suites){
 test('roster updates exercise both host games without upstream queries or full physics regressions',()=>{
  const p=verificationPlan(['assets/js/fleet-members.js','assets/member-avatars/'+'a'.repeat(64)+'.webp']);
  assert.equal(p.ship,false);assert.equal(p.media,false);
- assert.ok(p.suites.includes('production-smoke.spec.js')&&p.suites.includes('ship-release-entry.spec.js'));
+ assert.ok(p.suites.includes('member-smoke.spec.js')&&p.suites.includes('ship-release-entry.spec.js'));
  assert.ok(!p.suites.some(s=>s.startsWith('arena-')));
+});
+test('routine content checks do not select the shared end-to-end journey or another area’s smoke tests', () => {
+  const media = verificationPlan(['config/production-media.json']);
+  const hub = verificationPlan(['assets/js/member-brawl-dialog.js']);
+  const gallery = verificationPlan(['assets/js/archive-lightbox.js']);
+  assert.deepEqual(media.suites, ['homepage-media.spec.js', 'video-playback.spec.js']);
+  assert.deepEqual(gallery.suites, ['archive-interaction.spec.js']);
+  assert.ok(hub.suites.includes('member-smoke.spec.js'));
+  assert.ok(hub.suites.every(name => !media.suites.includes(name) && !gallery.suites.includes(name)));
+  for (const plan of [hub, media, gallery, verificationPlan(['assets/fleet-command-brawl.js'])]) {
+    assert.equal(plan.mode, 'affected');
+    assert.ok(!plan.suites.includes('production-smoke.spec.js'));
+  }
+  assert.equal(verificationPlan(['tests/e2e/production-smoke.spec.js']).mode, 'full');
 });
 test('gallery, publisher and media select their real dependencies and can be combined',()=>{
  const gallery=verificationPlan(['assets/js/archive-carousel.js']);assert.deepEqual(gallery.suites,['archive-interaction.spec.js']);assert.equal(gallery.publisher,false);

@@ -75,11 +75,13 @@ node scripts/preview-server.mjs --port 8001
 唯一范围决策为 `scripts/lib/verification-plan.mjs`，执行器为 `scripts/run-verification.mjs`；不要另写一套分类或检查名。
 
 - `Deployable site on Node 24` 与 `Affected tools and browser checks on Node 24` 为两项必需检查，strict=true，Actions App15368。
+- Verify 的范围选择与结果汇总共用一组稀疏检出输入，只取版本和依赖配置、脚本及相册 HTML 解析器。比较路径始终看完整 Git 树，必要的首页、样式等内容从准确提交按需读取。调整这两个任务的导入关系时同步验证稀疏检出。构建和实际执行测试的任务继续使用完整检出。
 - Ubuntu 执行基础站点、浏览器、媒体和飞船校验。飞船模拟与运行包复现共用一次依赖安装。只有实际选中相册发布器才并行分配 macOS 执行原生 sips 测试及发布器构建。相册任务在 macos-15-intel 上缓存并核验 [ImageIO 预编译包](https://pypi.org/project/imageio-ffmpeg/0.6.0/) 的 SHA-256，再提取 FFmpeg 7.1 并验证 WebP 编码。运行机架构变更时同步核对包、摘要和可执行文件。汇总门禁逐项检查 game、gallery 和 tools 的真实结果。含 MP4 检查时使用 Ubuntu 预装 Chrome，其余使用项目锁定的 Chromium 无头浏览器。合并证明的暂时性读取失败最多尝试三次，证据不足仍走完整检查。按需安装工具、复用缓存。
 - 站点基础检查始终执行。以下三类内容按 Git 基线和候选的实际字节确定范围，混合修改合并相关检查。EdgeOne 仍使用同一个官网项目并生成完整 dist。
   - 相册新增和删除须能用原发布器操作逐字重建，才选相册浏览器检查及 macOS 原生发布器，保留原有校验、发布与回退机制。普通相册交互调整只测页面。
   - 首页换片、新增标准轮播项、海报及行动视频选择媒体契约、首屏烟测和播放测试。内联选片数据须符合现有格式。edgeone.json 只允许与已核实的片源变更同步替换首段脚本的准确 CSP 哈希，其他配置变更仍全量。新片须同步更新控制器、清单、规格、时长及对应验收数据。
   - 游戏区按卡片短片、选择窗口及具体游戏选用例。仅改本站 WebP、WebM 或海报尺寸时只测卡片。改窗口会检查三款游戏、浮窗、触控及入口。船战源码及运行包变更仍跑模拟与复现，改窗口不触发整套模拟。
+- 按职责组织浏览器用例，首页视频、成员游戏及相册分别在 `homepage-media.spec.js`、`member-smoke.spec.js`、`archive-interaction.spec.js` 运行相应检查。跨模块的桌面连续操作保留在全量回归的 `production-smoke.spec.js`。四路行动片源和成员头像检查由专项与联测共用。
 - 公共样式只识别能够逐字排除其他变化的完整局部规则。改媒体查询、全局选择器或无法证明范围的改动仍全量。浏览器性能测量和其余用例用 Playwright 的两个项目串行运行，沿用原有时限、重试和断言。
 - 共享入口、工作流、依赖、未知路径、无可靠比较、手动full和每周回归走全量；所选任务失败/取消/缺失/应执行却跳过均不能通过聚合门禁。
 - 合并后只有准确候选SHA、相同完整Git树、原Verify和同check-suite两项真实成功可证明时，才能使用 `verified-merge` 仅重建审计；不能证明则全量。
