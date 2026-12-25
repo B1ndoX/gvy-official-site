@@ -4,7 +4,7 @@ import {execFileSync,spawnSync} from 'node:child_process';
 import {mkdtemp,writeFile,readFile,rm,chmod,mkdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {resolve,join} from 'node:path';
-import {verificationPlan,validatePlan,hasPassedVerification,validateGateResults,REQUIRED_CHECKS,BROWSER_SUITES} from '../scripts/lib/verification-plan.mjs';
+import {isCardPreviewOnlyChange,verificationPlan,validatePlan,hasPassedVerification,validateGateResults,REQUIRED_CHECKS,BROWSER_SUITES} from '../scripts/lib/verification-plan.mjs';
 import {galleryFixture} from '../tools/gallery-publisher/tests/fixtures.mjs';
 import {appendGalleryBatch,removeGalleryItems} from '../tools/gallery-publisher/lib/gallery-html.mjs';
 
@@ -42,21 +42,51 @@ test('the CI entry proves real committed album diffs and rejects mixed edits, in
   {after:appended.replace('</div>','<script>unexpected()</script></div>'),mode:'full'},
   {after:appended+'\n',mode:'full'},
  ];
+ await checkCommittedHtml(before,cases,BROWSER_SUITES.gallery);
+});
+
+test('only card media URLs and declared poster sizes qualify from real committed HTML',async()=>{
+ const before=await readFile(join(root,'index.html'),'utf8');
+ const changed=before.replace(/(data-game-preview="flight" data-src=")[^"]+" width="\d+" height="\d+"/,'$1/assets/game-previews/next.webp" width="640" height="360"')
+   .replace(/(data-game-teaser="flight" data-src=")[^"]+"/,'$1/assets/game-previews/next.webm"');
+ assert.notEqual(before,changed);
+ for(const card of ['members','ships','flight']){
+  const ref=before.match(new RegExp('data-game-preview="'+card+'" data-src="([^"]+)"'))[1];
+  assert.equal(isCardPreviewOnlyChange(before, before.replace(ref,'./assets/game-previews/fixture.webp')),true);
+ }
+ await checkCommittedHtml(before,[
+  {after:changed,mode:'affected'},
+  {after:changed.replace('next.webm','../next.webm'),mode:'full'},
+  {after:changed.replace('next.webp','next.webp" onerror="run()'),mode:'full'},
+  {after:changed.replace('data-game-teaser="flight"','data-game-teaser="ships"'),mode:'full'},
+  {after:changed.replace('muted loop','loop'),mode:'full'},
+  {after:changed+'\n',mode:'full'},
+ ],BROWSER_SUITES.previews);
+ const asset=verificationPlan(['assets/game-previews/next.webm']);
+ assert.deepEqual(asset.suites,['game-card-previews.spec.js']);
+ assert.equal(verificationPlan(['assets/game-previews/unexpected.js']).mode,'full');
+ assert.equal(verificationPlan(['index.html','scripts/build-site.mjs'],{previewOnly:true}).mode,'full');
+ assert.equal(verificationPlan(['index.html'],{full:true,previewOnly:true}).mode,'full');
+});
+
+async function checkCommittedHtml(before,cases,suites){
+ const gallery=suites===BROWSER_SUITES.gallery;
  for(const sample of cases){
-  const dir=await mkdtemp(join(tmpdir(),'gvy-gallery-scope-'));
+  const dir=await mkdtemp(join(tmpdir(),'gvy-html-scope-'));
   const git=(...args)=>execFileSync('git',args,{cwd:dir,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
   try{
    git('init');git('config','user.name','Scope fixture');git('config','user.email','scope@example.invalid');
    await writeFile(join(dir,'index.html'),before);git('add','.');git('commit','-m','before');const base=git('rev-parse','HEAD');
-   await writeFile(join(dir,'index.html'),sample.after);await mkdir(join(dir,'assets/gallery'),{recursive:true});await writeFile(join(dir,'assets/gallery/team-19.png'),'scope fixture');
-   git('add','.');git('commit','-m','album candidate');git('remote','add','origin',dir);
-   await writeFile(join(dir,'event.json'),JSON.stringify({pull_request:{base:{sha:base}},inputs:{managedGallery:true}}));
+   await writeFile(join(dir,'index.html'),sample.after);const asset=gallery?'assets/gallery/team-19.png':'assets/game-previews/next.webm';
+   await mkdir(join(dir,asset,'..'),{recursive:true});await writeFile(join(dir,asset),'scope fixture');
+   git('add','.');git('commit','-m','html candidate');git('remote','add','origin',dir);
+   await writeFile(join(dir,'event.json'),JSON.stringify({pull_request:{base:{sha:base}},inputs:{managedGallery:true,previewOnly:true}}));
    execFileSync(process.execPath,[resolve(root,'scripts/plan-verification.mjs')],{cwd:dir,env:{...process.env,GITHUB_EVENT_NAME:'pull_request',GITHUB_OUTPUT:'',GITHUB_STEP_SUMMARY:'',GITHUB_REPOSITORY:'fixture/site',GITHUB_EVENT_PATH:join(dir,'event.json')},stdio:'pipe'});
    const plan=JSON.parse(await readFile(join(dir,'verification-plan.json'),'utf8'));assert.equal(plan.mode,sample.mode);
-   if(sample.mode==='affected'){assert.equal(plan.ship,false);assert.equal(plan.media,false);assert.equal(plan.publisher,true);assert.deepEqual(plan.suites,BROWSER_SUITES.gallery);}
+   if(sample.mode==='affected'){assert.equal(plan.ship,false);assert.equal(plan.media,false);assert.equal(plan.publisher,gallery);assert.deepEqual(plan.suites,suites);}
   }finally{await rm(dir,{recursive:true,force:true});}
  }
-});
+}
 test('roster updates exercise both host games without upstream queries or full physics regressions',()=>{
  const p=verificationPlan(['assets/js/fleet-members.js','assets/member-avatars/'+'a'.repeat(64)+'.webp']);
  assert.equal(p.ship,false);assert.equal(p.media,false);
@@ -103,11 +133,29 @@ test('git comparison includes a deleted source when it is renamed to documentati
 });
 test('required gates reject failed, cancelled, missing and skipped selected jobs',()=>{
  const ship=verificationPlan(['games/ship-battle/src/App.tsx']);
- validateGateResults(ship,{plan:'success',game:'success',tools:'success'});
- for(const changed of [{plan:'failure'},{game:'failure'},{game:'cancelled'},{game:'skipped'},{tools:undefined},{tools:'failure'},{tools:'skipped'}])assert.throws(()=>validateGateResults(ship,{plan:'success',game:'success',tools:'success',...changed}));
- const docs=verificationPlan(['README.md']);validateGateResults(docs,{plan:'success',game:'skipped',tools:'skipped'});
- assert.throws(()=>validateGateResults(docs,{plan:'success',game:'failure',tools:'skipped'}));
+ validateGateResults(ship,{plan:'success',gallery:'skipped',game:'success',tools:'success'});
+ for(const changed of [{plan:'failure'},{game:'failure'},{game:'cancelled'},{game:'skipped'},{tools:undefined},{tools:'failure'},{tools:'skipped'}])assert.throws(()=>validateGateResults(ship,{plan:'success',gallery:'skipped',game:'success',tools:'success',...changed}));
+ const full=verificationPlan(['.github/workflows/verify.yml']);
+ const results={plan:'success',game:'success',tools:'success',gallery:'success'};
+ validateGateResults(full,results);
+ for(const gallery of ['failure','cancelled','skipped',undefined])assert.throws(()=>validateGateResults(full,{...results,gallery}));
+ const docs=verificationPlan(['README.md']);validateGateResults(docs,{plan:'success',gallery:'skipped',game:'skipped',tools:'skipped'});
+ assert.throws(()=>validateGateResults(docs,{plan:'success',gallery:'skipped',game:'failure',tools:'skipped'}));
 });
+test('only the native publisher requires macOS and the ship build reuses its simulation install', async()=>{
+ const workflow=await readFile(join(root,'.github/workflows/verify.yml'),'utf8');
+ const gallery=workflow.slice(workflow.indexOf('  gallery:\n'),workflow.indexOf('  tools:\n'));
+ assert.match(gallery,/if: needs.plan.outputs.publisher == 'true'/);
+ assert.match(gallery,/runs-on: macos-/);
+ assert.match(gallery,/run-verification.mjs gallery/);
+ assert.equal(workflow.match(/runs-on: macos-/g)?.length,1);
+ assert.match(workflow,/needs: \[plan, game, gallery, tools\]/);
+ assert.ok(workflow.includes('GVY_GALLERY_RESULT: ${{ needs.gallery.result }}'));
+ assert.equal(workflow.match(/npm --prefix games\/ship-battle ci/g)?.length,1);
+ const runner=await readFile(join(root,'scripts/run-verification.mjs'),'utf8');
+ assert.match(runner.slice(runner.indexOf('if (phase === "game")'),runner.indexOf('if (phase === "gallery")')),/build-ship-battle.mjs", "--check"/);
+});
+
 test('a failed selected check fails the game process rather than reporting a successful gate',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'gvy-verification-failure-'));
  try{

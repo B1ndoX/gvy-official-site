@@ -75,7 +75,8 @@ node scripts/preview-server.mjs --port 8001
 唯一范围决策为 `scripts/lib/verification-plan.mjs`，执行器为 `scripts/run-verification.mjs`；不要另写一套分类或检查名。
 
 - `Deployable site on Node 24` 与 `Affected tools and browser checks on Node 24` 为两项必需检查，strict=true，Actions App15368。
-- Ubuntu 执行基础站点与所选模拟。工具任务含飞船、发布器或媒体时使用 macOS，其余浏览器任务使用 Ubuntu。时钟和像素飞行专属路径按计划选测。合并证明的暂时性读取失败最多尝试三次，证据不足仍走完整检查。按需安装工具、复用缓存。
+- Ubuntu 执行基础站点、浏览器、媒体和飞船校验。飞船模拟与运行包复现共用一次依赖安装。只有实际选中相册发布器才并行分配 macOS 执行原生 sips 测试及发布器构建。相册任务在 macos-15-intel 上缓存并核验 [ImageIO 预编译包](https://pypi.org/project/imageio-ffmpeg/0.6.0/) 的 SHA-256，再提取 FFmpeg 7.1 并验证 WebP 编码。运行机架构变更时同步核对包、摘要和可执行文件。汇总门禁逐项检查 game、gallery 和 tools 的真实结果。含 MP4 检查时使用 Ubuntu 预装 Chrome，其余使用项目锁定的 Chromium 无头浏览器。合并证明的暂时性读取失败最多尝试三次，证据不足仍走完整检查。按需安装工具、复用缓存。
+- 三张游戏卡片仅替换本站 WebP、WebM 或图片声明尺寸时，按 Git 两端的完整首页证明其他字节未变，运行站点检查和卡片专项浏览器回归。额外变更按各自影响合并范围。额外首页编辑、未知属性、缺少证明仍走全量。
 - 共享入口、工作流、依赖、未知路径、无可靠比较、手动full和每周回归走全量；所选任务失败/取消/缺失/应执行却跳过均不能通过聚合门禁。
 - 合并后只有准确候选SHA、相同完整Git树、原Verify和同check-suite两项真实成功可证明时，才能使用 `verified-merge` 仅重建审计；不能证明则全量。
 - 根CHANGELOG属于明确文档分类，游戏＋日志不会仅因记日志扩大到其他长测；AGENTS、共享/工作流/未知路径仍全量。相册首页改动只有能由原追加/删除操作从准确Git原文逐字重建才单独分流；不能只凭index.html文件名。gallery-html生成/判定模块自身变动仍全量。
