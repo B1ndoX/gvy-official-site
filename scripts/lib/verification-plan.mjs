@@ -7,10 +7,27 @@ export const BROWSER_SUITES = {
   hangar: ["executive-hangar.spec.js"],
   flight: ["pixel-flight.spec.js", "flight-touch-layout.spec.js", "game-landscape.spec.js", "fleet-game-hub.spec.js"],
   gallery: ["archive-interaction.spec.js"],
+  previews: ["game-card-previews.spec.js"],
   media: ["production-smoke.spec.js", "video-playback.spec.js"],
 };
 const knownSuites = new Set(Object.values(BROWSER_SUITES).flat());
 const documentation = (path) => /^(?:README|ARCHITECTURE|OPERATIONS|CHANGELOG|上下文)\.md$/.test(path) || /^games\/ship-battle\/(?:README\.md|docs\/.*\.md)$/.test(path);
+
+// Keep all markup except the six local media references and poster dimensions
+// byte-for-byte. Unknown cards, duplicate slots and malformed tags fail closed.
+export function isCardPreviewOnlyChange(before, after) {
+  function template(html) {
+    const slots = [];
+    const fixed = html
+      .replace(/<img data-game-preview="(members|ships|flight)" data-src="\.?\/assets\/game-previews\/[\w-]+\.webp" width="[1-9]\d{0,3}" height="[1-9]\d{0,3}"(?= )/g,
+        (_, card) => { slots.push("img:" + card); return "<img:" + card + ">"; })
+      .replace(/<video data-game-teaser="(members|ships|flight)" data-src="\.?\/assets\/game-previews\/[\w-]+\.webm"(?= )/g,
+        (_, card) => { slots.push("video:" + card); return "<video:" + card + ">"; });
+    return slots.length === 6 && new Set(slots).size === 6 ? fixed : null;
+  }
+  const original = template(before);
+  return before !== after && original !== null && original === template(after);
+}
 
 export function validatePlan(plan) {
   assert.equal(plan.version, 1);
@@ -29,7 +46,7 @@ export function validatePlan(plan) {
   return plan;
 }
 
-export function verificationPlan(paths, { full = false, verifiedMerge = false, managedGallery = false } = {}) {
+export function verificationPlan(paths, { full = false, verifiedMerge = false, managedGallery = false, previewOnly = false } = {}) {
   assert.ok(Array.isArray(paths) && paths.every((path) => typeof path === "string" && path && !path.startsWith("/") && !path.split("/").includes("..")), "invalid changed paths");
   const selected = new Set();
   const plan = { version: 1, mode: "affected", ship: false, publisher: false, media: false, browser: false, tools: false, suites: [], reason: "Tests selected from changed paths" };
@@ -41,6 +58,8 @@ export function verificationPlan(paths, { full = false, verifiedMerge = false, m
   else for (const path of paths) {
     if (documentation(path)) continue;
     if (path === 'index.html' && managedGallery) { plan.publisher = true; suite('gallery'); }
+    else if ((path === 'index.html' && previewOnly) || /^assets\/game-previews\/[\w-]+\.(?:webm|webp)$/.test(path)) suite("previews");
+    else if (path === 'assets/js/game-card-previews.js') { suite("previews"); selected.add("fleet-game-hub.spec.js"); }
     else if (/^assets\/js\/executive-hangar-(?:clock|rules)\.js$/.test(path)) suite("hangar");
     else if (/^games\/pixel-flight\/(?:src\/|runtime\/|runtime-manifest\.json$)/.test(path)) suite("flight");
     else if (path.startsWith("games/ship-battle/")) { plan.ship = true; suite("ship"); }
@@ -49,7 +68,7 @@ export function verificationPlan(paths, { full = false, verifiedMerge = false, m
     else if (path === 'tools/gallery-publisher/lib/gallery-html.mjs') all('The canonical gallery operations and CI scope proof changed');
     else if (path.startsWith("tools/gallery-publisher/")) { plan.publisher = true; suite("gallery"); }
     else if (/^(?:assets\/gallery\/|assets\/js\/archive-(?:carousel|lightbox)\.js$)/.test(path)) suite("gallery");
-    else if (/^(?:assets\/(?:hero-random|operations-motion|game-previews)\/|assets\/js\/(?:hero-video-controller|operation-motion|game-card-previews)\.js$)/.test(path)) { plan.media = true; suite("media"); suite("ship"); }
+    else if (/^(?:assets\/(?:hero-random|operations-motion)\/|assets\/js\/(?:hero-video-controller|operation-motion)\.js$)/.test(path)) { plan.media = true; suite("media"); suite("ship"); }
     else if (path.startsWith("tests/e2e/") && knownSuites.has(path.slice("tests/e2e/".length))) {
       const name = path.slice("tests/e2e/".length); selected.add(name);
       if (BROWSER_SUITES.ship.includes(name)) plan.ship = true;
@@ -57,6 +76,7 @@ export function verificationPlan(paths, { full = false, verifiedMerge = false, m
     } else all(`Shared, workflow, dependency or unclassified change: ${path}`);
   }
   if (plan.mode !== "full") plan.suites = [...selected].sort();
+  if (plan.mode === "affected" && previewOnly) plan.reason += "; only card media references and poster dimensions changed in index.html";
   if(plan.mode==='affected' && managedGallery)plan.reason+='; index.html was reconstructed exactly as a gallery publisher operation';
   if (plan.mode === "affected" && paths.every(documentation)) { plan.mode = "docs"; plan.reason = "Only known documentation changed; deployable site checks still run"; }
   plan.browser = plan.suites.length > 0;
@@ -75,7 +95,7 @@ export function hasPassedVerification({ candidate, sourceTree, targetTree, run, 
 export function validateGateResults(plan, results) {
   validatePlan(plan);
   assert.equal(results.plan, "success", "Scope calculation did not succeed");
-  for (const [job, required] of [["game", plan.ship], ["tools", plan.tools]]) {
+  for (const [job, required] of [["game", plan.ship], ["gallery", plan.publisher], ["tools", plan.tools]]) {
     assert.ok(["success", "skipped"].includes(results[job]), `${job} failed, was cancelled, or has no result`);
     if (required) assert.equal(results[job], "success", `Required ${job} checks were not executed successfully`);
   }

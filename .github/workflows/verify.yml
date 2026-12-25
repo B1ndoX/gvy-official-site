@@ -75,9 +75,7 @@ jobs:
         with:
           node-version-file: .node-version
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            games/ship-battle/package-lock.json
+          cache-dependency-path: package-lock.json
       - name: Check the selected scope and exact Node version
         run: |
           node scripts/check-node.mjs
@@ -104,25 +102,24 @@ jobs:
         with:
           node-version-file: .node-version
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            games/ship-battle/package-lock.json
+          cache-dependency-path: games/ship-battle/package-lock.json
       - name: Verify Node and install game test dependencies
         run: |
           node scripts/check-node.mjs
           npm --prefix games/ship-battle ci --ignore-scripts
-      - name: Run simulation checks on an independent worker
+      - name: Run ship simulation and reproduce its runtime with the same dependencies
         run: node scripts/run-verification.mjs game
 
   publisher:
     name: Affected tools and browser checks on Node 24
-    needs: [plan, game, tools]
+    needs: [plan, game, gallery, tools]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
       GVY_VERIFICATION_PLAN: ${{ needs.plan.outputs.plan }}
       GVY_PLAN_RESULT: ${{ needs.plan.result }}
+      GVY_GALLERY_RESULT: ${{ needs.gallery.result }}
       GVY_GAME_RESULT: ${{ needs.game.result }}
       GVY_TOOLS_RESULT: ${{ needs.tools.result }}
     steps:
@@ -138,12 +135,41 @@ jobs:
           node scripts/check-node.mjs
           node scripts/run-verification.mjs gate
 
+  gallery:
+    name: Native gallery publisher checks
+    needs: plan
+    if: needs.plan.outputs.publisher == 'true'
+    # Native image processing exercises /usr/bin/sips. Keep it off the browser path.
+    runs-on: macos-15-intel
+    timeout-minutes: 15
+    env:
+      GVY_VERIFICATION_PLAN: ${{ needs.plan.outputs.plan }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Check the native publisher with WebP support
+        run: |
+          node scripts/check-node.mjs
+          node scripts/run-verification.mjs validate
+          npm ci --ignore-scripts
+          if ! ffmpeg -hide_banner -encoders 2>/dev/null | grep libwebp >/dev/null; then
+            brew install ffmpeg@7
+            export PATH="$(brew --prefix ffmpeg@7)/bin:$PATH"
+          fi
+          ffmpeg -hide_banner -encoders 2>/dev/null | grep libwebp
+          node scripts/run-verification.mjs gallery
+
   tools:
     name: Selected tools and browser suites
     needs: plan
     if: needs.plan.outputs.tools == 'true'
-    # Only browser-only scopes can run without the macOS media and release tools.
-    runs-on: ${{ (needs.plan.outputs.publisher == 'true' || needs.plan.outputs.media == 'true' || needs.plan.outputs.ship == 'true') && 'macos-15' || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       GVY_VERIFICATION_PLAN: ${{ needs.plan.outputs.plan }}
@@ -159,34 +185,29 @@ jobs:
         with:
           node-version-file: .node-version
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            games/ship-battle/package-lock.json
-      - name: Validate scope even when no tools are affected
+          cache-dependency-path: package-lock.json
+      - name: Verify Node and install browser dependencies
         run: |
           node scripts/check-node.mjs
-          npm --version
           node scripts/run-verification.mjs validate
-      - name: Install test and build dependencies
-        if: needs.plan.outputs.tools == 'true'
-        run: npm ci --ignore-scripts
-      - name: Install embedded game dependencies
-        if: needs.plan.outputs.ship == 'true'
-        run: npm --prefix games/ship-battle ci --ignore-scripts
-      - name: Ensure ffmpeg has WebP support when media or publisher checks need it
-        if: needs.plan.outputs.media == 'true' || needs.plan.outputs.publisher == 'true'
+          npm ci --ignore-scripts
+      - name: Ensure FFmpeg is available for media checks
+        if: needs.plan.outputs.media == 'true'
         run: |
-          if ! command -v ffmpeg >/dev/null || ! ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libwebp; then
-            brew install ffmpeg@7
-            echo "$(brew --prefix ffmpeg@7)/bin" >> "$GITHUB_PATH"
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
           fi
-      - name: Install Chromium only for selected browser suites
+          ffmpeg -version
+      - name: Prepare the selected Chromium browser
         if: needs.plan.outputs.browser == 'true'
         run: |
-          if [ "$RUNNER_OS" = Linux ]; then
-            npx playwright install --with-deps chromium
+          # MP4 playback requires H.264 support in the Linux browser.
+          if [ "${{ needs.plan.outputs.media }}" = true ]; then
+            google-chrome --version
+            echo "GVY_BROWSER_CHANNEL=chrome" >> "$GITHUB_ENV"
           else
-            npx playwright install chromium
+            npx playwright install --with-deps --only-shell chromium
           fi
       - name: Run the selected real checks
         run: node scripts/run-verification.mjs tools
