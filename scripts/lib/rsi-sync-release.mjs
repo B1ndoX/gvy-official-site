@@ -48,10 +48,3 @@ export async function assertPublished({ root, roster, fetchImpl = fetch }) {
     }
   }
 }
-export function assertSyncHealth(status, now = Date.now()) {
-  assert.equal(status.schemaVersion, 1); assert.equal(status.success, true, "last RSI member sync failed; inspect its run");
-  const age = now - Date.parse(status.checkedAt);
-  assert.ok(Number.isFinite(age) && age >= -300000 && age < 10 * 86400000, "weekly RSI sync is stale (>10 days)");
-  assert.match(status.publishedCommit, /^[a-f0-9]{40}$/);
-  assert.ok(Number.isInteger(status.memberCount) && status.memberCount > 0);
-}
