@@ -150,9 +150,9 @@ async function topScores(store, submitted) {
   const { blobs } = await store.list({ prefix: ENTRY_PREFIX, consistency: "strong" });
   const keys = blobs.map(entry => entry.key).sort();
   const scores = new Map();
-  // Fetch bounded batches until the first ten unique sorties are available.
-  for (let offset = 0; offset < keys.length && scores.size < TOP_COUNT; offset += 24) {
-    const batch = keys.slice(offset, offset + 24);
+  // Only fetch another batch if duplicates or invalid records leave gaps.
+  for (let offset = 0; offset < keys.length && scores.size < TOP_COUNT; offset += TOP_COUNT) {
+    const batch = keys.slice(offset, offset + TOP_COUNT);
     const records = await Promise.all(batch.map(key => store.get(key, { type: "json", consistency: "strong" })));
     for (const [index, value] of records.entries()) {
       const score = parseScore(value);

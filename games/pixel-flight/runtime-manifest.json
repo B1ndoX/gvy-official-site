@@ -48,15 +48,15 @@
     "src/assets/sounds/wind.mp3": "d5ffa55afa02117246c7b2e4dbd727ffd92ca0c1dbd3c9367fe4d930c236c27c",
     "src/components/FlightLeaderboard.jsx": "c6526bc0a914d9f23e1a8f45e84f65285ebe7d63deb876ea61f38fb0dd646abb",
     "src/components/GameSettings.jsx": "ff48d7d88411ca889cb2755fede97befa9d4b63625d13abe3d7e70c6e0b75aec",
-    "src/components/TouchControls.jsx": "b39904b27c1da462c7efebc0b3bbc40c6cd1f0629d518ee02d103e88e5278b80",
+    "src/components/TouchControls.jsx": "a376dcb3569089d18e564c937456d5a3798beb015216853ad8a27024e8efc585",
     "src/components/game-settings.css": "b1a48f62ad9d55f3563fec94a8e732c80751b40ea40a7bd4b0d543b1dd33ecd8",
     "src/game.css": "db91891c8c7278a09dfa9f9d127b3b38caaa5c8913d620aac24e5d5393949ab2",
     "src/input/keybindings.js": "6d5ab68e0408820645ddbba86f0535612ec48f36e38f0b45a495fa37fad1f034",
     "src/main.jsx": "36df5f9d665ece36b58988c934b0eba38f517e7042f62bd0749a006807b6b84a",
     "src/ranking.js": "ba98222a1ee3a31241227726d8490c772f572e491f58d6e11fe07a55a6caaa40",
-    "src/shell.css": "5d5ce0c256d64625ff6fc509b9f7e10d6451808e68274f83c47ae652483c300f",
+    "src/shell.css": "d76c578744bd5fecb4fc83bbb74afa5e355b0af9612fbc828c86a165f3dd0b12",
     "src/story.json": "cd42fe174b87cb4b31039d362fafeb81e278d425f7b075d7360b49dfbc113b92",
-    "src/vendor/components/fighter-jet-eject.tsx": "d80f9fb877fb59674bd39f00587232ce67ae3c28071567e4c17419411325961b",
+    "src/vendor/components/fighter-jet-eject.tsx": "7afc2951e805cd79ef308e5d557b8261332a87ca2b7c04c8be629d4a2c4f1d5a",
     "src/vendor/lib/cockpit.ts": "37275c868efdd1f280437e8f79847c6ed90c035860c7897003c5d79da0cf1544",
     "src/vendor/lib/eject/scene.ts": "a17b71c438d1a3f62838417ad4d5381fff7dad743ba3327280cfb91ee8ac5eff",
     "src/vendor/lib/eject/tutorial.ts": "e00e72f3afbc26c58926aa7943fc0e5670b353dfe4a70a92162943a30bc72663",
@@ -82,8 +82,8 @@
     "assets/flight-cannon-Ch3NVig4.mp3": "ccb0b07246299b0231c0b452ee5c357a127c7890e94149c401aca1e4fd3bd089",
     "assets/flight-cannon-tail-BREgTpy5.mp3": "96eb5ef4990bf8f64523bab70d94a20650a26fdc070f481df2be7fdafb617a48",
     "assets/hit-Sum4eSZx.mp3": "2a53e2b02da6a8326fcfafa074bc87ec7190ff4afa138e57a0fa6270c7ca13fc",
-    "assets/index-BB1DsvIp.js": "9736cf4dfa346048174f8cfdfeea3921b57f926667d4aedf3ec75a618d3f1404",
-    "assets/index-DwVXLQAQ.css": "ef8ff50c55683cc758a231ab140cbfa6726db9f3cb9518842826f91a9ec4bf97",
+    "assets/index-C0fwFbVV.css": "ee9e83ff1a4a066d8a3e615a030cb898b468d14307e4c3f130ed3092d28b68a5",
+    "assets/index-D4QesdM6.js": "bf7a6ce299d28db7fe06c7b3c65037caadaa5bb953024064d66985d178fa95a5",
     "assets/kenney-boost-DE3YF7pu.mp3": "339c45efd8a171b570480c1abffb8fd7bb817484f1f939fa7438dafc52088d99",
     "assets/kenney-eject-DCbfZ_RO.mp3": "9b2df763a5d6bf9149a35e0e162e8397a7d891f78dbfabea530a3e675c4e908f",
     "assets/kenney-manual-thrust-V5OSoPYc.mp3": "766bf0d595cdbee0c4349a2970e3d61b334d0a54338bf23a4c565119dfdf8604",
@@ -106,6 +106,6 @@
     "assets/swish-D5qGQM0D.mp3": "8889df96457a810c6f7e105a1f98abe50a31730041bdc53c4e77acbff1b6191b",
     "assets/wake-CMCHoocs.mp3": "8f353dda184e48230f3c666f23515f259888723d1e63a8aead9a8d7248fd7f6c",
     "assets/wind-BxcWjIK9.mp3": "d5ffa55afa02117246c7b2e4dbd727ffd92ca0c1dbd3c9367fe4d930c236c27c",
-    "index.html": "4ed0a5452f70f27cc36ab4022f6f749d9e5f5d51fe3b3e1efddd857321287d1c"
+    "index.html": "0fc864428966d9949b31e6d86759da1996660be465e4ae9baa5bcb4380db1dbc"
   }
 }
