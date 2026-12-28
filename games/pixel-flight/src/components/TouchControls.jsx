@@ -101,8 +101,14 @@ export default function TouchControls({ disabled, armed, ammo, boosting, shootin
   const up = e => { e.stopPropagation(); if (pointer.current === e.pointerId) release() }
   const stop = e => e.stopPropagation()
   const instant = action => ({
-    onPointerDown: e => { e.stopPropagation(); e.preventDefault(); if (!disabled) action() },
-    onClick: e => { if (e.detail === 0 && !disabled) action() },
+    onPointerDown: e => {
+      if (e.button !== 0 || e.currentTarget.disabled) return
+      e.stopPropagation()
+      e.preventDefault()
+      action()
+    },
+    // Keyboard and assistive activation have no preceding pointer press.
+    onClick: e => { if (e.detail === 0 && !e.currentTarget.disabled) action() },
   })
 
   const beginDrag = (id, e) => {
@@ -147,8 +153,8 @@ export default function TouchControls({ disabled, armed, ammo, boosting, shootin
   return <div ref={consoleRef} className="flight-touch-console" role="group" aria-label="掌机触控" data-editing={String(editing)} onPointerDown={stop} onPointerMove={stop} onPointerUp={stop}>
     {editing && <div className="flight-touch-editor" role="status">
       <span>拖动按钮调整位置</span>
-      <button type="button" onClick={() => { clearDrag(drag); setOffsets({}) }}>重置</button>
-      <button type="button" onClick={() => { clearDrag(drag); setEditing(false) }}>完成</button>
+      <button type="button" {...instant(() => { clearDrag(drag); setOffsets({}) })}>重置</button>
+      <button type="button" {...instant(() => { clearDrag(drag); setEditing(false) })}>完成</button>
     </div>}
     <div ref={dpad} className="flight-dpad" role="group" aria-label="十字方向键" {...spring('dpad')} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onContextMenu={e => e.preventDefault()}>
       <svg className="flight-dpad-plate" viewBox="0 0 120 120" aria-hidden="true"><polygon points="40,2 80,2 80,40 118,40 118,80 80,80 80,118 40,118 40,80 2,80 2,40 40,40" /></svg>

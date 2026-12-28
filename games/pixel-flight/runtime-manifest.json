@@ -48,7 +48,7 @@
     "src/assets/sounds/wind.mp3": "d5ffa55afa02117246c7b2e4dbd727ffd92ca0c1dbd3c9367fe4d930c236c27c",
     "src/components/FlightLeaderboard.jsx": "c6526bc0a914d9f23e1a8f45e84f65285ebe7d63deb876ea61f38fb0dd646abb",
     "src/components/GameSettings.jsx": "ff48d7d88411ca889cb2755fede97befa9d4b63625d13abe3d7e70c6e0b75aec",
-    "src/components/TouchControls.jsx": "4dbf6c523d349a4383fd789d7b8632335dc2badb99e38c93341d050565fae8df",
+    "src/components/TouchControls.jsx": "b39904b27c1da462c7efebc0b3bbc40c6cd1f0629d518ee02d103e88e5278b80",
     "src/components/game-settings.css": "b1a48f62ad9d55f3563fec94a8e732c80751b40ea40a7bd4b0d543b1dd33ecd8",
     "src/game.css": "db91891c8c7278a09dfa9f9d127b3b38caaa5c8913d620aac24e5d5393949ab2",
     "src/input/keybindings.js": "6d5ab68e0408820645ddbba86f0535612ec48f36e38f0b45a495fa37fad1f034",
@@ -82,7 +82,7 @@
     "assets/flight-cannon-Ch3NVig4.mp3": "ccb0b07246299b0231c0b452ee5c357a127c7890e94149c401aca1e4fd3bd089",
     "assets/flight-cannon-tail-BREgTpy5.mp3": "96eb5ef4990bf8f64523bab70d94a20650a26fdc070f481df2be7fdafb617a48",
     "assets/hit-Sum4eSZx.mp3": "2a53e2b02da6a8326fcfafa074bc87ec7190ff4afa138e57a0fa6270c7ca13fc",
-    "assets/index-BRtTwgg9.js": "d515322a3e369e566fcdf03b566546e7906a1c829a220a229ec7e8adb7758cc3",
+    "assets/index-BB1DsvIp.js": "9736cf4dfa346048174f8cfdfeea3921b57f926667d4aedf3ec75a618d3f1404",
     "assets/index-DwVXLQAQ.css": "ef8ff50c55683cc758a231ab140cbfa6726db9f3cb9518842826f91a9ec4bf97",
     "assets/kenney-boost-DE3YF7pu.mp3": "339c45efd8a171b570480c1abffb8fd7bb817484f1f939fa7438dafc52088d99",
     "assets/kenney-eject-DCbfZ_RO.mp3": "9b2df763a5d6bf9149a35e0e162e8397a7d891f78dbfabea530a3e675c4e908f",
@@ -106,6 +106,6 @@
     "assets/swish-D5qGQM0D.mp3": "8889df96457a810c6f7e105a1f98abe50a31730041bdc53c4e77acbff1b6191b",
     "assets/wake-CMCHoocs.mp3": "8f353dda184e48230f3c666f23515f259888723d1e63a8aead9a8d7248fd7f6c",
     "assets/wind-BxcWjIK9.mp3": "d5ffa55afa02117246c7b2e4dbd727ffd92ca0c1dbd3c9367fe4d930c236c27c",
-    "index.html": "ed8ccb5e3201ca02acb16367a0dbe9c9a018dde81b95bea920bf1564fa51c31e"
+    "index.html": "4ed0a5452f70f27cc36ab4022f6f749d9e5f5d51fe3b3e1efddd857321287d1c"
   }
 }

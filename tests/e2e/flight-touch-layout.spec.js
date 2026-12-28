@@ -30,13 +30,10 @@ async function finishEditor(game, sendTouch) {
     const r = button.getBoundingClientRect();
     return button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
   })).toBe(true);
-  // Use the same native input stream as the drag. Playwright's tap dispatches
-  // down and up concurrently, even when a preceding drag is still settling.
-  await done.evaluate(button => button.addEventListener('pointerdown', event => {
-    button.pressedWith = event.pointerType;
-  }, { once: true }));
+  // After a drag the browser may suppress the compatibility click. The
+  // editor must accept the native press before the finger is released.
   await sendTouch('touchStart', await center(done));
-  await expect(done).toHaveJSProperty('pressedWith', 'touch');
+  await expect(done).toBeHidden();
   await sendTouch('touchEnd');
   // While editing, the same D-pad press starts a drag. Confirm the mode
   // change before rotating the viewport or checking flight input.
@@ -132,7 +129,27 @@ test('another finger cannot take over an active button drag', async ({ page, bro
   await expect.poll(async () => (await center(view)).y).toBeLessThan(first.y - 100);
   await expect.poll(() => center(boost, 2)).toEqual(second);
   await expect(boost).toHaveAttribute('aria-pressed', 'false');
-  await game.getByRole('button', { name: '重置', exact: true }).tap();
+  await sendTouch('touchStart', await center(game.getByRole('button', { name: '重置', exact: true })));
   await expect.poll(() => center(view)).toEqual(first);
+  await sendTouch('touchEnd');
   await finishEditor(game, sendTouch);
+});
+
+test('touch layout actions keep keyboard activation and ignore the secondary mouse button', async ({page, browserName}) => {
+  test.skip(browserName !== 'chromium', 'Uses native Chromium touch input.');
+  const game = await openFlight(page);
+  const sendTouch = await openEditor(page, game);
+  const dpad = game.locator('.flight-dpad');
+  const start = await center(dpad);
+  await sendTouch('touchStart', start);
+  await sendTouch('touchMove', { ...start, y: start.y - 90 });
+  await sendTouch('touchEnd');
+  await expect.poll(() => center(dpad)).not.toEqual(start);
+  await game.getByRole('button', { name: '重置', exact: true }).press('Enter');
+  await expect.poll(() => center(dpad)).toEqual(start);
+  const done = game.getByRole('button', { name: '完成', exact: true });
+  await done.click({ button: 'right' });
+  await expect(done).toBeVisible();
+  await done.press('Enter');
+  await expect(game.locator('.flight-touch-console')).toHaveAttribute('data-editing', 'false');
 });
