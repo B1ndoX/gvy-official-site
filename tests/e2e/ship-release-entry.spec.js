@@ -1,5 +1,16 @@
 import {expect,test} from '@playwright/test';
 
+// Exercise real WebGL under X11/Mesa on the Linux runner. Headless SwiftShader
+// stalls on its own framebuffer readback even without a game pixel read.
+if (process.platform === 'linux' && process.env.GITHUB_ACTIONS) {
+ test.use({channel:'chrome',headless:false,launchOptions:{
+  args:['--ozone-platform=x11','--use-gl=angle','--use-angle=gl'],
+  env:{...process.env,LIBGL_ALWAYS_SOFTWARE:'1'},
+ }});
+} else if (process.platform === 'darwin' && !process.env.GVY_BROWSER_NAME) {
+ test.use({launchOptions:{args:['--use-angle=default']}});
+}
+
 for(const viewport of [{width:1440,height:1000},{width:390,height:844}]){
  test(`ship release entry supports three modes and pause/resume at ${viewport.width}px`,async({page},testInfo)=>{
   test.setTimeout(120000);
@@ -25,6 +36,15 @@ for(const viewport of [{width:1440,height:1000},{width:390,height:844}]){
    await game.getByRole('button',{name:'开始战斗',exact:true}).click();
    await expect(game.getByTestId('phase')).toHaveText('交战中');
    await expect(game.locator('canvas')).toBeVisible();
+   if(mode==='成员大乱斗'){
+    const renderer=await game.locator('canvas').evaluate(canvas=>{
+     const gl=canvas.getContext('webgl2') || canvas.getContext('webgl');
+     const info=gl?.getExtension('WEBGL_debug_renderer_info');
+     return gl?.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER);
+    });
+    expect(renderer).toBeTruthy();
+    console.log('Ship WebGL renderer',renderer);
+   }
    await expect.poll(()=>game.getByTestId('time').textContent()).not.toBe('00:00');
    await game.getByRole('button',{name:'暂停',exact:true}).click();
    await expect(game.getByTestId('phase')).toHaveText('已暂停');

@@ -1,6 +1,8 @@
 import {test,expect} from '@playwright/test';
 import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
+// Exercise the first request, validation, cache recovery and outages here.
+test.use({storageState: {cookies: [], origins: []}});
 const config = JSON.parse(fs.readFileSync(fileURLToPath(new URL('../fixtures/executive-hangar-config.json',import.meta.url))));
 const epoch = Date.parse(config.serverStartTimes.initialOpenTime), open = 3900123, closed = 7200227;
 const source = 'https://raw.githubusercontent.com/ArkanisCorporation/Exec-Hangar/main/config.json*';
