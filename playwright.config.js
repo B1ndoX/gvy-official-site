@@ -7,7 +7,10 @@ export default defineConfig({
   // Start the timed playback measurements in a fresh browser. Keep the same
   // browser channel, assertions and worker budget for both groups.
   projects: [
-    { name: "playback", testMatch: playback },
+    // Keep timing diagnostics and the failure screenshot without recording
+    // a competing screencast or serializing the DOM during video decode.
+    { name: "playback", testMatch: playback,
+      use: { trace: { mode: "retain-on-failure", screenshots: false, snapshots: false } } },
     { name: "site", testIgnore: playback },
   ],
   timeout: 45_000,

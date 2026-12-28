@@ -1,5 +1,48 @@
 import {expect,test} from '@playwright/test';
 
+test.describe('tablet game controls', () => {
+  test.use({viewport:{width:768,height:1024},hasTouch:true,isMobile:true});
+  test('tablet and landscape choosers show all three complete entrances together', async ({page}) => {
+    await page.goto('/?open=games#fleet-games');
+    for (const [width,height] of [[768,1024],[667,375],[844,390]]) {
+      await page.setViewportSize({width,height});
+      const grid = page.locator('.fleet-game-grid');
+      await expect(grid).toBeVisible();
+      expect(await grid.evaluate(el => el.scrollHeight - el.clientHeight), String(width)).toBeLessThanOrEqual(1);
+      for (const entry of await grid.locator('.fleet-game-enter').all()) {
+        await expect(entry).toBeInViewport({ratio:1});
+      }
+    }
+  });
+  test('scrolling cards keeps the heading visible and the entire card tappable', async ({page}) => {
+    await page.setViewportSize({width:320,height:568});
+    await page.goto('/?open=games#fleet-games');
+    const last = page.locator('[data-game-select="flight"]');
+    await last.scrollIntoViewIfNeeded();
+    expect(await page.locator('.fleet-game-grid').evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+    await expect(page.locator('#fleet-game-heading')).toBeInViewport({ratio:1});
+    const card = page.locator('[data-game-card="flight"]');
+    const rect = await card.boundingBox();
+    await page.touchscreen.tap(rect.x + 6, rect.y + rect.height / 2);
+    await expect(page.locator('[data-member-brawl-dialog]')).toHaveAttribute('data-active-game','flight');
+  });
+  test('touch toolbar separates all actions and keeps them inside the bar', async ({page}) => {
+    await page.goto('/?open=games#fleet-games');
+    await page.locator('[data-game-select="members"]').tap();
+    const bar = await page.locator('[data-game-toolbar]').boundingBox();
+    const controls = page.locator('[data-member-brawl-dialog] > button:visible');
+    await expect(controls).toHaveCount(4);
+    const boxes = await controls.evaluateAll(items => items.map(item => item.getBoundingClientRect().toJSON()));
+    let right = bar.x;
+    for (const box of boxes.sort((a,b)=>a.x-b.x)) {
+      expect(box.x).toBeGreaterThanOrEqual(right);
+      expect(Math.min(box.width,box.height)).toBeGreaterThanOrEqual(44);
+      expect(box.bottom).toBeLessThanOrEqual(bar.y+bar.height);
+      right=box.right;
+    }
+  });
+});
+
 test.describe('mobile fleet-game navigation',()=>{
  test.use({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  test('the top game link lands on the launch button before and after lazy photos load',async({page})=>{
@@ -146,7 +189,8 @@ test('a direct game link offers a same-page return home in the expanded chooser 
       const box = el.getBoundingClientRect();
       const title = document.querySelector('#fleet-game-heading').getBoundingClientRect();
       const other = document.querySelector('[data-member-brawl-minimize]:not([hidden]),[data-member-brawl-close]').getBoundingClientRect();
-      return box.left > title.right && box.right < other.left && box.height >= 44 && box.top >= 0;
+      const centered = Math.abs(box.top + box.height / 2 - title.top - title.height / 2) <= 2;
+      return centered && box.left > title.right && box.right < other.left && box.height >= 44 && box.top >= 0;
     })).toBe(true);
   }
   await page.setViewportSize({width:1440,height:900});

@@ -31,17 +31,18 @@ const runUrl = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY
 let candidate;
 let branchPushed = false;
 let error;
-const initialRoster = await validateRosterAssets(root);
 const status = { schemaVersion: 1, checkedAt: new Date().toISOString(), success: false,
-  runUrl, publishedCommit: base, memberCount: initialRoster.members.length };
+  runUrl, publishedCommit: base };
 try {
-  const result = await syncMembers({ root });
-  const roster = await validateRosterAssets(root);
-  status.memberCount = roster.members.length;
+  const initialRoster = await validateRosterAssets(root);
+  status.memberCount = initialRoster.members.length;
   status.rosterSha256 = hash(await readFile(resolve(root, ROSTER_PATH)));
+  const result = await syncMembers({ root });
+  const roster = result.changed ? await validateRosterAssets(root) : initialRoster;
   status.changed = result.changed;
   console.log(`RSI complete public roster: ${roster.members.length}/${roster.total}; changed=${result.changed}`);
   if (result.changed) {
+    const candidateHash = hash(await readFile(resolve(root, ROSTER_PATH)));
     await git(["switch", "-c", branch]);
     await git(["add", "--", ROSTER_PATH, "config/rsi-member-source.json", "assets/member-avatars"]);
     const paths = (await git(["diff", "--cached", "--name-only"])).split("\n").filter(Boolean);
@@ -73,8 +74,8 @@ try {
     // Normal fast-forward push. GitHub's existing required checks stay enforced.
     // A concurrent main update makes this fail rather than overwrite anyone.
     await git(["push", "origin", `${candidate}:refs/heads/main`]);
-    status.publishedCommit = candidate;
-    status.verifyRun = run.html_url;
+    Object.assign(status, { publishedCommit: candidate, memberCount: roster.members.length,
+      rosterSha256: candidateHash, verifyRun: run.html_url });
     await command(process.execPath, ["scripts/build-site.mjs"]);
     const publishDeadline = Date.now() + 6 * 60000;
     let published = false;

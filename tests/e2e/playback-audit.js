@@ -30,6 +30,7 @@ export async function observePlayback(page, browserName) {
   await page.addInitScript(() => {
     const records = [];
     const seen = new WeakSet();
+    const ranges = (buffer) => Array.from({ length: buffer.length }, (_, i) => [buffer.start(i), buffer.end(i)]);
     const finishWait = (record) => {
       if (record.waitStarted === null) return;
       record.rebufferMs += performance.now() - record.waitStarted;
@@ -50,6 +51,9 @@ export async function observePlayback(page, browserName) {
         if (record.firstPlayingMs !== null && !video.paused && record.waitStarted === null) {
           record.rebufferCount += 1;
           record.waitStarted = performance.now();
+          record.firstWait ??= { atMs: record.waitStarted, currentTime: video.currentTime,
+            readyState: video.readyState, beforeFirstFrame: record.firstFrameMs === null,
+            buffered: ranges(video.buffered) };
         }
       });
       video.addEventListener("pause", () => finishWait(record));
@@ -67,7 +71,7 @@ export async function observePlayback(page, browserName) {
         firstPlayingMs: record.firstPlayingMs, rebufferCount: record.rebufferCount,
         rebufferMs: record.rebufferMs + (record.waitStarted === null ? 0 : performance.now() - record.waitStarted),
         decodedFrames: quality?.totalVideoFrames, droppedFrames: quality?.droppedVideoFrames,
-        buffered: Array.from({ length: video.buffered.length }, (_, index) => [video.buffered.start(index), video.buffered.end(index)]),
+        buffered: ranges(video.buffered), firstWait: record.firstWait,
         errors: [...record.errors] };
     });
   });

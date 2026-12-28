@@ -11,7 +11,7 @@
 html, body, #root { width: 100%; height: 100%; margin: 0; overflow: hidden; }
 :where(.flight-toolbar, .flight-settings, .flight-pause, .flight-notice) :is(button, input, select) { font: inherit; }
 button { -webkit-tap-highlight-color: transparent; }
-.flight-shell { --flight-hint-space: 32px; position: relative; width: 100%; height: 100dvh; min-height: 320px; overflow: hidden; color: #edf4fd; isolation: isolate; }
+.flight-shell { --flight-hint-space: 32px; position: relative; width: 100%; height: 100dvh; overflow: hidden; color: #edf4fd; isolation: isolate; }
 .flight-shell:fullscreen { width: 100vw; height: 100dvh; }
 .flight-stage { position: absolute; inset: 0; z-index: 0; }
 .flight-stage > div { width: 100%; height: 100% !important; min-height: 0; }
@@ -130,6 +130,9 @@ button { -webkit-tap-highlight-color: transparent; }
   .flight-toolbar .flight-virtual-toggle span { display:inline; }
   .flight-toolbar .flight-fullscreen-toggle { display:none; }
   .flight-toolbar button span { display: none; }
+}
+
+@media (max-width: 479px) {
   .flight-toolbar .flight-rank-toggle { position: absolute; top: calc(100% + 10px); left: 0; background: #0b2033d9; border: 1px solid #a5d9f366; }
 }
 
@@ -234,7 +237,11 @@ button { -webkit-tap-highlight-color: transparent; }
 .flight-shell[data-hud] .flight-toolbar { left: calc(max(12px, env(safe-area-inset-left)) + 52px); }
 
 /* Long-press the virtual-key toggle to drag the on-screen buttons around. */
-.flight-touch-editor { pointer-events:auto; position:absolute; left:50%; bottom:calc(100% + 10px); translate:-50% 0; display:flex; align-items:center; gap:8px; padding:6px 8px 6px 12px; border:1px solid #a5d9f3aa; border-radius:10px; background:#0b2033e6; color:#eaf6ff; font-size:11px; white-space:nowrap; }
+.flight-touch-editor { z-index:1; pointer-events:auto; position:absolute; left:50%; bottom:calc(100% + 10px); translate:-50% 0; display:flex; align-items:center; gap:8px; padding:6px 8px 6px 12px; border:1px solid #a5d9f3aa; border-radius:10px; background:#0b2033e6; color:#eaf6ff; font-size:11px; white-space:nowrap; }
+@media (max-height: 320px) {
+  .flight-shell { --flight-hint-space: 30px; }
+  .flight-touch-editor { bottom: 50%; }
+}
 .flight-touch-editor button { padding:5px 10px; border:1px solid #a5d9f3aa; border-radius:7px; background:#14324a; color:#eaf6ff; font-size:11px; }
 [data-flight-layout-key] {
   transform: translate(

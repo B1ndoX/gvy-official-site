@@ -1,5 +1,51 @@
 import { expect, test } from "@playwright/test";
 import { collectRuntimeFailures, checkOperationSources } from "./smoke-checks.js";
+import { observePlayback } from "./playback-audit.js";
+
+test("responsive navigation shows every destination and leaves section headings clear", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/#fleet-signal");
+  await page.waitForFunction(() => window.__gvyCinematicHomepage);
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, height] of [[320,568], [390,844], [667,375], [768,1024], [1024,768], [1200,800], [1440,900]]) {
+    await page.setViewportSize({ width, height });
+    const nav = page.locator("[data-command-nav]");
+    const links = nav.locator(".nav-item");
+    await expect(links).toHaveCount(6);
+    expect(await links.evaluateAll(items => items.every(item => {
+      const rect = item.getBoundingClientRect(), rail = item.parentElement.getBoundingClientRect();
+      return rect.left >= rail.left - 1 && rect.right <= rail.right + 1 && rect.height >= 44;
+    })), String(width)).toBe(true);
+    // A resize can reflow the page between two remote boundingBox calls.
+    expect(await page.evaluate(() => {
+      const copy = document.querySelector(".signal-story").getBoundingClientRect();
+      const emblem = document.querySelector(".signal-logo").getBoundingClientRect();
+      return emblem.bottom <= copy.top || copy.right <= emblem.left;
+    }), String(width)).toBe(true);
+    for (const [id, title] of [["operations", ".operations-route-cue"], ["archive", ".system-label"]]) {
+      await nav.locator('a[href="#' + id + '"]').click();
+      await expect.poll(() => page.locator("#" + id + " " + title).evaluate(element => {
+        const heading = element.getBoundingClientRect();
+        const header = document.querySelector("[data-command-nav]").getBoundingClientRect();
+        return heading.top >= header.bottom && heading.bottom <= innerHeight;
+      }), id + " at " + width).toBe(true);
+    }
+  }
+});
+
+test("reduced motion exposes all four distinct operation scenes without inert switches", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/#operations");
+  await expect(page.locator(".operation-progress")).toBeHidden();
+  await expect(page.locator(".operation-copy")).toHaveCount(4);
+  let bottom = 0;
+  for (const item of await page.locator(".operation-copy").all()) {
+    await expect(item).toHaveCSS("opacity", "1");
+    const box = await item.boundingBox();
+    expect(box.y).toBeGreaterThanOrEqual(bottom - 1);
+    bottom = box.y + box.height;
+  }
+});
 
 test("mobile cold startup keeps immediate reverse scrolling stable", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -72,7 +118,8 @@ test("2K 16:9 keeps the dedicated pacing and selects the available 1440p hero", 
   expect(runtimeFailures).toEqual([]);
 });
 
-test("transient stalled and waiting events preserve the playing hero and locked source", async ({ page }) => {
+test("transient stalled and waiting events preserve the playing hero and locked source", async ({ page, browserName }) => {
+  const audit = await observePlayback(page, browserName);
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(page.locator("[data-hero-shell]")).toHaveAttribute("data-hero-state", "playing");
   const before = await page.locator("[data-hero-video]").evaluate((video) => {
@@ -81,6 +128,10 @@ test("transient stalled and waiting events preserve the playing hero and locked 
     video.dispatchEvent(new Event("waiting"));
     return state;
   });
+  const primary = (await audit.snapshot()).media.find(video => video.role === "hero");
+  expect(primary.rebufferCount).toBeGreaterThan(0);
+  expect(primary.firstWait).toMatchObject({ buffered: expect.any(Array), readyState: expect.any(Number),
+    currentTime: expect.any(Number), beforeFirstFrame: expect.any(Boolean) });
   await expect(page.locator("[data-hero-shell]")).toHaveAttribute("data-hero-state", "playing");
   await expect.poll(() => page.locator("[data-hero-video]").evaluate((v) => v.currentTime)).toBeGreaterThan(before.time);
   expect(await page.locator("[data-hero-video]").evaluate((v) => v.src)).toBe(before.src);

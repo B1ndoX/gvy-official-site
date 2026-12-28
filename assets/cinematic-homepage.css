@@ -17,6 +17,7 @@
   --route-blue: #66bce5;
   --line-cool: rgba(150, 190, 214, 0.2);
   --content-max: 1440px;
+  --nav-height: 76px;
   --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --page-gutter: clamp(22px, 5vw, 82px);
 }
@@ -177,7 +178,7 @@ a:focus-visible {
   left: 0;
   display: flex;
   width: 100%;
-  height: 76px;
+  height: var(--nav-height);
   align-items: center;
   justify-content: space-between;
   padding: 0 var(--page-gutter);
@@ -250,6 +251,7 @@ a:focus-visible {
   position: relative;
   display: inline-flex;
   min-width: max-content;
+  min-height: 44px;
   padding: 7px 1px 9px;
   align-items: center;
   gap: 9px;
@@ -572,9 +574,10 @@ html[data-motion-ready] :is(
 .hero-scroll {
   position: absolute;
   z-index: 5;
-  bottom: 38px;
+  bottom: 26px;
   left: var(--page-gutter);
   display: flex;
+  min-height: 44px;
   align-items: center;
   gap: 12px;
   color: var(--text-secondary);
@@ -705,13 +708,13 @@ html[data-motion-ready] :is(
 
 .signal-main {
   position: relative;
-  z-index: 2;
+  z-index: 5;
   display: grid;
   width: min(92vw, 1920px);
   min-width: 0;
   margin-inline: auto;
-  padding: clamp(64px, 7.6vh, 92px) clamp(34px, 5vw, 80px) clamp(56px, 7vh, 84px);
-  grid-template-columns: minmax(0, 1fr) minmax(clamp(420px, 30vw, 600px), 0.88fr);
+  padding: calc(var(--nav-height) + 24px) clamp(34px, 5vw, 80px) clamp(56px, 7vh, 84px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.88fr);
   align-items: center;
   gap: clamp(28px, 4vw, 72px);
 }
@@ -753,7 +756,7 @@ html[data-motion-ready] :is(
 .signal-lockup h2 {
   max-width: clamp(610px, 38vw, 780px);
   margin: 24px 0 28px;
-  font-size: clamp(3.05rem, 4.2vw, 6rem);
+  font-size: clamp(2.5rem, 4.2vw, 6rem);
   font-weight: 300;
   letter-spacing: -0.06em;
   line-height: 0.98;
@@ -784,7 +787,7 @@ html[data-motion-ready] :is(
 
 .signal-emblem {
   position: relative;
-  right: clamp(132px, 10vw, 188px);
+  right: clamp(0px, 32vw - 316px, min(10vw, 188px));
   z-index: 2;
   display: grid;
   min-width: 0;
@@ -798,7 +801,7 @@ html[data-motion-ready] :is(
 .signal-logo {
   position: relative;
   z-index: 2;
-  width: clamp(270px, 22vw, 480px);
+  width: clamp(220px, 22vw, 480px);
   filter: drop-shadow(0 12px 30px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 34px rgba(89, 168, 210, 0.09));
 }
 
@@ -863,6 +866,7 @@ html[data-motion-ready] :is(
 /* Operations */
 .operations-section {
   min-height: 400svh;
+  scroll-margin-top: max(0px, var(--nav-height) + 20px - 13vh);
   padding-top: 7vh;
   background: #03070d;
 }
@@ -1111,7 +1115,7 @@ html[data-motion-ready] :is(
   position: absolute;
   z-index: 5;
   right: var(--page-gutter);
-  bottom: 36px;
+  bottom: 26px;
   left: auto;
   display: grid;
   width: min(calc(34vw - var(--page-gutter) - 18px), 520px);
@@ -1123,7 +1127,7 @@ html[data-motion-ready] :is(
   --segment-progress: 0;
   position: relative;
   display: block;
-  height: 24px;
+  height: 44px;
   padding: 0;
   border: 0;
   appearance: none;
@@ -1182,6 +1186,7 @@ html[data-motion-ready] :is(
 .archive-section {
   margin-top: -8vh;
   padding: 24vh 0 16vh;
+  scroll-margin-top: max(0px, var(--nav-height) + 20px - 24vh);
   overflow: clip;
   background: transparent;
 }
@@ -1936,7 +1941,7 @@ html[data-motion-ready] :is(
 .archive-dialog {
   width: 100vw;
   max-width: none;
-  height: 100svh;
+  height: 100dvh;
   max-height: none;
   margin: 0;
   padding: 0;
@@ -1984,6 +1989,12 @@ html[data-motion-ready] :is(
   opacity: 1;
 }
 
+.archive-dialog[data-image-state="error"] figure::before {
+  position: absolute;
+  content: "照片加载失败";
+  color: var(--text-secondary);
+}
+
 .archive-dialog[data-image-state="loading"] figure::before {
   position: absolute;
   width: 24px;
@@ -2029,8 +2040,8 @@ html[data-motion-ready] :is(
 .archive-dialog-close {
   top: 26px;
   right: 30px;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
 }
 
 .archive-dialog-nav {
@@ -2054,6 +2065,8 @@ html[data-motion-ready] :is(
 
 /* One game document moves between a centered fleet window and a docked preview. */
 .member-brawl-dialog {
+  --chooser-top: clamp(16px, 1.6vw, 32px);
+  --chooser-control: calc(44 * var(--arena-window-unit));
   --game-toolbar-unit: clamp(1px, var(--arena-window-unit), 1.5px);
   --game-window-toolbar-height: calc(52 * var(--game-toolbar-unit));
   --arena-window-width: min(960px, calc(100vw - 96px));
@@ -2107,7 +2120,6 @@ html[data-motion-ready] :is(
 .member-brawl-game-toolbar button svg { width: calc(16 * var(--game-toolbar-unit)); height: calc(16 * var(--game-toolbar-unit)); fill: none; stroke: currentColor; stroke-width: 1.5; }
 .member-brawl-game-toolbar > span { font-size: calc(12 * var(--game-toolbar-unit)); color: #a9b6c0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .member-brawl-dialog[data-active-game]:not([data-active-game=""]) > :is(.member-brawl-dialog-minimize,.member-brawl-dialog-close) { top: calc(4 * var(--game-toolbar-unit)); right: calc(14 * var(--game-toolbar-unit)); width: calc(44 * var(--game-toolbar-unit)); height: calc(44 * var(--game-toolbar-unit)); }
-.member-brawl-dialog[data-active-game]:not([data-active-game=""]) > .member-brawl-dialog-minimize { right: calc(62 * var(--game-toolbar-unit)); }
 .member-brawl-dialog[data-active-game]:not([data-active-game=""]) > :is(.member-brawl-dialog-minimize,.member-brawl-dialog-close) svg { width: calc(19 * var(--game-toolbar-unit)); height: calc(19 * var(--game-toolbar-unit)); }
 .fleet-game-hub { height: 100%; overflow: auto; padding: calc(64 * var(--arena-window-unit)) calc(32 * var(--arena-window-unit)) calc(20 * var(--arena-window-unit)); background: radial-gradient(ellipse at 85% 0%,#17232e 0%,transparent 65%),#03070c; }
 .fleet-game-heading { margin-bottom: calc(24 * var(--arena-window-unit)); }
@@ -2140,22 +2152,16 @@ html[data-motion-ready] :is(
   .fleet-game-card strong { font-size: 16px; }
   .member-brawl-game-toolbar > span { display: none; }
 }
-@media(max-height:560px) and (min-width:601px) {
-  .fleet-game-hub { padding-top: 24px; }
-  .fleet-game-heading { margin-bottom: 16px; padding-right: 120px; }
-  .fleet-game-heading h2 { font-size: 22px; }
-  .fleet-game-card > button { min-height: 44px; padding: 10px 14px; }
-}
 .member-brawl-dialog-home,
 .member-brawl-dialog-close,
 .member-brawl-dialog-minimize {
   position: absolute;
   z-index: 12;
-  top: calc(14 * var(--arena-window-unit));
+  top: var(--chooser-top);
   right: calc(14 * var(--arena-window-unit));
   display: grid;
-  width: calc(44 * var(--arena-window-unit));
-  height: calc(44 * var(--arena-window-unit));
+  width: var(--chooser-control);
+  height: var(--chooser-control);
   padding: 0;
   place-items: center;
   cursor: pointer;
@@ -2285,21 +2291,33 @@ noscript {
   }
 }
 
-@media (max-width: 980px) {
-  .command-nav { padding-inline: 22px; }
+@media (min-width: 761px) and (max-width: 1279px) {
+  .command-nav { padding-inline: 1.8vw; }
   .nav-links {
-    margin-left: 22px;
-    justify-content: flex-start;
-    gap: 22px;
+    margin-left: 1.6vw;
+    gap: 0;
+    touch-action: pan-y;
   }
-  .nav-item { gap: 8px; }
-  .nav-item-icon { width: 24px; height: 24px; flex-basis: 24px; }
-  .nav-item-copy strong { font-size: 0.65rem; }
-  .nav-item-copy small { font-size: 0.45rem; }
+  .nav-item {
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+  }
+  .nav-item-icon { width: 20px; height: 20px; flex-basis: 20px; }
+  .nav-item-copy strong { font-size: clamp(10px, 1.25vw, 12px); letter-spacing: 0; }
+  .nav-item-copy small { display: none; }
+  .identity-rail { width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .identity-rail div:nth-child(odd) { border-left: 0; }
+}
+
+@media (min-width: 761px) and (max-width: 980px) {
+  .brand-copy small { display: none; }
 }
 
 @media (max-width: 760px) {
-  :root { --page-gutter: 20px; }
+  :root { --page-gutter: 20px; --nav-height: 106px; }
 
   body::before { display: none; }
 
@@ -2330,7 +2348,6 @@ noscript {
 
   .command-nav {
     display: grid;
-    height: 106px;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 50px 56px;
     padding-inline: 0;
@@ -2385,7 +2402,7 @@ noscript {
   .nav-item-copy { min-width: 0; align-items: center; }
   .nav-item-copy strong {
     overflow: visible;
-    font-size: clamp(0.5rem, 2.35vw, 0.6rem);
+    font-size: clamp(9px, 2.7vw, 12px);
     letter-spacing: 0;
     text-align: center;
   }
@@ -2407,7 +2424,7 @@ noscript {
   .hero-title h1 em { font-size: 0.68rem; }
   .hero-motto { right: 20px; bottom: 17vh; max-width: 270px; }
   .hero-motto p { font-size: 0.87rem; }
-  .hero-scroll { bottom: 25px; }
+  .hero-scroll { bottom: 13px; }
   html[data-hero-exit-complete] :is(
     .hero-title > .system-label,
     .hero-title h1 > *,
@@ -2548,6 +2565,7 @@ noscript {
   .archive-section {
     margin-top: 0;
     padding-block: 8vh 9.6vh;
+    scroll-margin-top: max(0px, var(--nav-height) + 20px - 8vh);
     overflow: hidden;
     background: #040910;
   }
@@ -2605,13 +2623,11 @@ noscript {
   .archive-dialog-next { right: 20px; }
   .archive-dialog figcaption { padding: 0 58px; justify-content: flex-end; }
   .member-brawl-dialog {
+    --chooser-top: 10px;
     width: calc(100vw - 24px);
     height: min(660px, calc(100dvh - 64px));
     border: 1px solid rgba(137, 173, 193, 0.42);
   }
-  .member-brawl-dialog-home,
-  .member-brawl-dialog-close,
-  .member-brawl-dialog-minimize { top: 10px; }
   .member-brawl-dialog-close { right: 10px; }
   .member-brawl-dialog-minimize { right: 58px; }
 }
@@ -2619,7 +2635,7 @@ noscript {
 @media (max-width: 350px) {
   .brand-copy small { display: none; }
   .nav-item-icon { width: 17px; height: 17px; flex-basis: 17px; }
-  .nav-item-copy strong { font-size: 0.5rem; }
+  .nav-item-copy strong { font-size: 9px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2691,16 +2707,22 @@ noscript {
   .signal-stage {
     min-height: 1296px;
   }
+  .operations-stage {
+    grid-template-rows: repeat(4, 945px);
+  }
+}
 
+/* Without a pinned timeline, show each scene beside its own description. */
+@media (min-width: 2561px), (min-width: 761px) and (prefers-reduced-motion: reduce) {
   .operations-section {
     min-height: 0;
-    padding-top: 140px;
+    padding-top: clamp(90px, 5.5vw, 140px);
   }
 
   .operations-heading {
     min-height: 0;
-    padding-top: 80px;
-    padding-bottom: 140px;
+    padding-top: clamp(24px, 3.125vw, 80px);
+    padding-bottom: clamp(48px, 5.5vw, 140px);
   }
 
   .operations-heading::after {
@@ -2713,8 +2735,8 @@ noscript {
     display: grid;
     height: auto;
     margin-top: 0;
-    grid-template-columns: minmax(0, 1680px) minmax(0, 880px);
-    grid-template-rows: repeat(4, 945px);
+    grid-template-columns: minmax(0, 1fr) max(34.375%, 320px);
+    grid-auto-rows: minmax(max(300px, 36.915vw), auto);
     overflow: hidden;
   }
 
@@ -2758,7 +2780,7 @@ noscript {
     inset: auto;
     grid-column: 2;
     min-width: 0;
-    padding: 120px 90px;
+    padding: clamp(28px, 4.7vw, 120px) clamp(24px, 3.52vw, 90px);
     border-bottom: 1px solid var(--line-cool);
     border-left: 1px solid var(--line-cool);
     opacity: 1 !important;
@@ -2774,6 +2796,11 @@ noscript {
 
   .archive-section {
     margin-top: 0;
+  }
+}
+
+@media (min-width: 2561px) {
+  .archive-section {
     padding: 180px 0 160px;
     background: #040910;
   }
@@ -2827,19 +2854,19 @@ noscript {
 }
 
 /* One tactile surface contains each game's title, description, media and entrance. */
-.fleet-game-hub{display:flex;flex-direction:column;gap:clamp(12px,1.4vw,24px);padding:clamp(20px,2vw,38px);background:radial-gradient(ellipse at 90% 0%,#18304388,transparent 60%),#04090f}
+.fleet-game-hub{display:flex;flex-direction:column;gap:clamp(12px,1.4vw,24px);padding:var(--chooser-top) clamp(20px,2vw,38px) clamp(20px,2vw,38px);background:radial-gradient(ellipse at 90% 0%,#18304388,transparent 60%),#04090f}
 .fleet-game-hub[hidden]{display:none!important}
-.fleet-game-heading{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:44px;margin:0;padding-right:calc(108 * var(--arena-window-unit))}
-.fleet-game-heading h2{font-size:clamp(23px,2.1vw,64px);letter-spacing:.015em;white-space:nowrap}
+.fleet-game-heading{display:flex;flex:none;align-items:center;justify-content:space-between;gap:20px;min-height:var(--chooser-control);margin:0;padding-right:calc(108 * var(--arena-window-unit))}
+.fleet-game-heading h2{font-size:clamp(23px,2.1vw,calc(32 * var(--arena-window-unit)));line-height:1.2;letter-spacing:.015em;white-space:nowrap}
 .fleet-game-heading>p:last-child{margin:0;max-width:18em;font-size:clamp(12px,.9vw,24px);line-height:1.5}
 .fleet-game-grid{flex:1;min-height:0;align-content:center;align-items:stretch;gap:clamp(14px,1.6vw,28px)}
 .fleet-game-card-stage{display:flex;min-width:0}
-.fleet-game-card{position:relative;display:flex;width:100%;min-width:0;overflow:visible;padding:clamp(16px,1.5vw,32px);background:linear-gradient(145deg,#12212c,#081018);border:1px solid #7193a944;border-radius:13px;transition:transform 200ms linear,border-color 220ms,box-shadow 220ms}
+.fleet-game-card{position:relative;display:flex;width:100%;min-width:0;overflow:visible;background:linear-gradient(145deg,#12212c,#081018);border:1px solid #7193a944;border-radius:13px;transition:transform 200ms linear,border-color 220ms,box-shadow 220ms}
 .fleet-game-card:is(:hover,:focus-within){border-color:#9eb9c388;box-shadow:0 16px 45px #0006}
 .fleet-game-card::before{position:absolute;inset:-1px;z-index:1;padding:1.5px;border-radius:inherit;background:conic-gradient(from var(--card-glow-angle,45deg),transparent 0deg,#79bdd9aa 60deg,#dfc487aa 105deg,transparent 155deg);content:"";pointer-events:none;opacity:0;-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;transition:opacity 180ms ease}
 .fleet-game-card:is(:hover,:focus-within)::before{opacity:1}
 .fleet-game-card:has(.fleet-game-launch:focus-visible){outline:2px solid #87b5c9;outline-offset:3px}
-.fleet-game-card>.fleet-game-launch{display:flex;flex-direction:column;align-items:stretch;gap:clamp(10px,1vw,20px);width:100%;padding:0;min-height:0;border:0;background:none;color:#e9eef1;text-align:left}
+.fleet-game-card>.fleet-game-launch{display:flex;flex-direction:column;align-items:stretch;gap:clamp(10px,1vw,20px);width:100%;padding:clamp(16px,1.5vw,32px);border-radius:inherit;min-height:0;border:0;background:none;color:#e9eef1;text-align:left}
 .fleet-game-card>.fleet-game-launch:is(:hover,:focus-visible){background:none;color:#e9eef1;outline:none}
 .fleet-game-card-copy{display:flex;align-items:center;gap:12px;width:100%;padding:0;transition:transform 200ms linear}
 .fleet-game-card-copy strong{font-size:clamp(18px,1.35vw,44px);letter-spacing:.01em;line-height:1.3}
@@ -2872,21 +2899,19 @@ noscript {
 }
 @media(max-width:600px){
   .member-brawl-dialog-home { font-size: 13px; gap: .4em; padding-inline: .25em .8em; }
-  .fleet-game-hub{padding:14px 12px 12px;gap:12px}.fleet-game-heading{padding-right:88px;min-height:48px;gap:8px}.fleet-game-heading h2{font-size:20px}.fleet-game-heading>p{display:none}
-  .fleet-game-grid{grid-template-columns:1fr;gap:12px;align-content:start;flex:none}.fleet-game-card{padding:13px;border-radius:10px}.fleet-game-card>.fleet-game-launch{gap:8px}.fleet-game-card-copy{gap:8px}.fleet-game-card-copy strong{font-size:16px}
+  .fleet-game-hub{padding:var(--chooser-top) 12px 12px;gap:12px}.fleet-game-heading{padding-right:88px;gap:8px}.fleet-game-heading h2{font-size:min(20px,5.5vw)}.fleet-game-heading>p{display:none}
+  .fleet-game-grid{grid-template-columns:1fr;gap:12px;align-content:start;flex:none}.fleet-game-card{border-radius:10px}.fleet-game-card>.fleet-game-launch{gap:8px}.fleet-game-card-copy{gap:8px}.fleet-game-card-copy strong{font-size:16px}
   .fleet-game-description{font-size:11px;min-height:0}.fleet-game-media{aspect-ratio:2.2/1}.fleet-game-enter{font-size:12px;min-height:38px}.fleet-game-cache{font-size:10px}.fleet-game-hint{font-size:10px}
 }
-@media(max-width:600px) and (max-height:720px){.fleet-game-media{aspect-ratio:2.8/1}.fleet-game-hint{display:none}.fleet-game-card{padding:11px}.fleet-game-description{font-size:10px}.fleet-game-enter{min-height:34px}}
-@media(max-height:560px) and (min-width:601px){.fleet-game-hub{padding:16px 18px 12px;gap:8px}.fleet-game-heading{min-height:34px;margin:0}.fleet-game-heading h2{font-size:22px}.fleet-game-card{padding:12px}.fleet-game-card>.fleet-game-launch{gap:6px}.fleet-game-media{aspect-ratio:2.7/1}.fleet-game-description{min-height:0;font-size:11px}.fleet-game-enter{min-height:34px}.fleet-game-hint{font-size:10px}.fleet-game-cache{font-size:10px}}
+@media(max-width:600px) and (max-height:720px){.fleet-game-media{aspect-ratio:2.8/1}.fleet-game-hint{display:none}.fleet-game-description{font-size:10px}.fleet-game-enter{min-height:34px}}
 @media(prefers-reduced-motion:reduce){.fleet-game-card,.fleet-game-card-copy,.fleet-game-description,.fleet-game-media,.fleet-game-enter{transform:none!important}.fleet-game-card,.fleet-game-card::before,.fleet-game-media img,.fleet-game-media video{transition:none}}
 
 /* Desktop pointer controls need one compact host bar, not a second title band. */
-@media(min-width:601px) and (min-height:441px){
+@media (pointer: fine) and (min-width:601px) and (min-height:441px){
   .member-brawl-dialog{--game-window-toolbar-height:calc(40 * var(--game-toolbar-unit))}
-  .member-brawl-game-toolbar{padding-right:calc(92 * var(--game-toolbar-unit));gap:calc(12 * var(--game-toolbar-unit))}
+  .member-brawl-game-toolbar{gap:calc(12 * var(--game-toolbar-unit))}
   .member-brawl-game-toolbar button{min-height:calc(32 * var(--game-toolbar-unit))}
   .member-brawl-dialog[data-active-game]:not([data-active-game=""]) > :is(.member-brawl-dialog-minimize,.member-brawl-dialog-close){top:calc(4 * var(--game-toolbar-unit));right:calc(10 * var(--game-toolbar-unit));width:calc(32 * var(--game-toolbar-unit));height:calc(32 * var(--game-toolbar-unit))}
-  .member-brawl-dialog[data-active-game]:not([data-active-game=""]) > .member-brawl-dialog-minimize{right:calc(46 * var(--game-toolbar-unit))}
 }
 
 /* Cache status belongs to the ship game, within its own entrance card. */
@@ -2897,13 +2922,24 @@ noscript {
 .fleet-game-card-footer .fleet-game-enter{flex:none}
 .fleet-game-launch:hover .fleet-game-enter>span:not([aria-hidden]){transform:none}
 
-/* The selector hugs its two cards; selecting a game restores the full arena size. */
+/* Only the cards scroll. Keep the heading and window controls together. */
 .member-brawl-dialog[data-window-state="expanded"][data-active-game=""]{inset:0;margin:auto;height:max-content;max-height:calc(100dvh - 24px)}
-.member-brawl-dialog[data-window-state="expanded"][data-active-game=""] .member-brawl-viewport{position:relative;height:auto;max-height:calc(100dvh - 26px);overflow:auto}
-.member-brawl-dialog[data-window-state="expanded"][data-active-game=""] .fleet-game-hub{height:auto;overflow:visible}
-.member-brawl-dialog[data-window-state="expanded"][data-active-game=""] .fleet-game-grid{flex:none}
+.member-brawl-dialog[data-window-state="expanded"][data-active-game=""] .member-brawl-viewport{position:relative}
+.member-brawl-dialog[data-window-state="expanded"][data-active-game=""] .fleet-game-hub {
+  height: auto;
+  max-height: calc(100dvh - 26px);
+  overflow: hidden;
+}
+.member-brawl-dialog[data-window-state="expanded"][data-active-game=""] .fleet-game-grid {
+  flex: 0 1 auto;
+  align-content: start;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 10px;
+  margin: -10px;
+}
 
-/* The dock restores the selector on click, so show just its two game previews. */
+/* The dock restores the selector on click. */
 .member-brawl-dialog[data-window-state="docked"] .fleet-game-hub {
   height: auto;
   padding: clamp(8px, .6vw, 20px);
@@ -2913,7 +2949,6 @@ noscript {
   gap: clamp(6px, .55vw, 18px);
 }
 .member-brawl-dialog[data-window-state="docked"] .fleet-game-card {
-  padding: clamp(6px, .5vw, 16px);
   border-radius: 8px;
 }
 .member-brawl-dialog[data-window-state="docked"] .fleet-game-launch {
@@ -2933,7 +2968,7 @@ noscript {
   .fleet-game-enter, .fleet-game-card-footer, .fleet-game-hint, .fleet-game-status
 ) { display: none; }
 
-/* One fullscreen control belongs to the shared two-game window. */
+/* One fullscreen control belongs to the shared game window. */
 .member-brawl-dialog-fullscreen{position:absolute;z-index:12;display:grid;place-items:center;padding:0;border:1px solid #96bed636;border-radius:5px;color:#e8edf1;background:#080e16;cursor:pointer}
 .member-brawl-dialog-fullscreen:hover{border-color:var(--fleet-gold);color:var(--fleet-gold)}
 .member-brawl-dialog-fullscreen svg{width:calc(19 * var(--game-toolbar-unit));height:calc(19 * var(--game-toolbar-unit));fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
@@ -2949,11 +2984,6 @@ noscript {
   .member-brawl-dialog[data-active-game]:not([data-active-game=""])>.member-brawl-dialog-minimize{right:calc(158 * var(--game-toolbar-unit))}
   .member-brawl-game-toolbar{padding-right:calc(212 * var(--game-toolbar-unit))}
 }
-@media (pointer: coarse) and (min-width:601px) and (min-height:441px){
-  .member-brawl-dialog[data-active-game]:not([data-active-game=""])>.member-brawl-dialog-landscape{right:calc(82 * var(--game-toolbar-unit));width:calc(32 * var(--game-toolbar-unit));height:calc(32 * var(--game-toolbar-unit))}
-  .member-brawl-dialog[data-active-game]:not([data-active-game=""])>.member-brawl-dialog-minimize{right:calc(118 * var(--game-toolbar-unit))}
-  .member-brawl-game-toolbar{padding-right:calc(164 * var(--game-toolbar-unit))}
-}
 .member-brawl-dialog[data-window-state="docked"]>.member-brawl-dialog-landscape{display:none}
 .member-brawl-dialog[data-window-state="docked"]>.member-brawl-dialog-fullscreen{display:none}
 .member-brawl-dialog[data-window-state="expanded"][data-window-maximized="true"]{inset:0;margin:0;transform:none;width:100vw;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0}
@@ -2967,7 +2997,7 @@ noscript {
   transform: translate(-50%, -50%) rotate(90deg);
 }
 
-@media(min-width:601px) and (min-height:441px){
+@media (pointer: fine) and (min-width:601px) and (min-height:441px){
   .member-brawl-dialog[data-active-game]:not([data-active-game=""])>.member-brawl-dialog-fullscreen{right:calc(46 * var(--game-toolbar-unit));width:calc(32 * var(--game-toolbar-unit));height:calc(32 * var(--game-toolbar-unit))}
   .member-brawl-dialog[data-active-game]:not([data-active-game=""])>.member-brawl-dialog-minimize{right:calc(82 * var(--game-toolbar-unit))}
   .member-brawl-game-toolbar{padding-right:calc(128 * var(--game-toolbar-unit))}
@@ -2976,30 +3006,55 @@ noscript {
 .member-brawl-game-toolbar [data-game-back],.member-brawl-game-toolbar [data-game-back]:focus-visible{border:0;outline:none;box-shadow:none;background:none}
 .member-brawl-game-toolbar [data-game-back]:focus-visible{text-decoration:underline;text-underline-offset:4px}
 
-/* Three-game chooser and the manual teaser control. */
+/* Three-game chooser. */
 [data-game-card="flight"] video { image-rendering: pixelated; }
-@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
-}
-@media (min-width: 840px) {
+@media (min-width: 840px), (min-width: 601px) and (max-height: 560px) {
   .member-brawl-dialog[data-window-state="expanded"][data-active-game=""] {
-    --arena-window-width: min(1440px, calc(100vw - 64px));
+    --arena-window-width: min(1440px, 100vw - clamp(24px, 10vw - 56px, 64px));
   }
   .member-brawl-dialog[data-window-state="expanded"] .fleet-game-grid {
     grid-template-columns: repeat(3,minmax(0,1fr));
   }
 }
 
-@media (max-width: 839px) {
+@media (min-width: 601px) and (max-width: 839px) and (min-height: 561px) {
   .member-brawl-dialog[data-window-state="expanded"] .fleet-game-grid {
     grid-template-columns: minmax(0,1fr);
   }
+  .member-brawl-dialog[data-window-state="expanded"] .fleet-game-launch {
+    display: grid;
+    grid-template-columns: 46% minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    gap: 8px 18px;
+    padding: 14px;
+    align-items: center;
+  }
+  .fleet-game-media {
+    grid-column: 1;
+    grid-row: 1 / 4;
+  }
+  .fleet-game-enter { min-height: 32px; }
+  .fleet-game-description { align-self: start; }
+}
+
+@media (min-width: 601px) and (max-height: 560px) {
+  .fleet-game-hub { padding: var(--chooser-top) 18px 12px; gap: 8px; }
+  .fleet-game-heading h2 { font-size: 22px; }
+  .fleet-game-grid { gap: 10px; }
+  .fleet-game-card > .fleet-game-launch { padding: 12px; gap: 6px; }
+  .fleet-game-card-copy { gap: 7px; }
+  .fleet-game-card-copy strong { font-size: clamp(14px, 2.1vw, 18px); }
+  .fleet-game-card-footer .fleet-game-cache { min-width: 0; flex-basis: 0; }
+  .fleet-game-cache small { display: none; }
+  .fleet-game-description { font-size: 11px; min-height: 3em; }
+  .fleet-game-media { aspect-ratio: 2.25 / 1; }
+  .fleet-game-enter { min-height: 34px; }
+  .fleet-game-hint { font-size: 10px; }
 }
 
 @media (max-width: 600px) {
-  .member-brawl-dialog[data-window-state="expanded"][data-active-game=""] .fleet-game-card {
-    padding: 11px;
-  }
   .member-brawl-dialog[data-window-state="expanded"][data-active-game=""] .fleet-game-launch {
+    padding: 11px;
     gap: 7px;
   }
   .member-brawl-dialog[data-window-state="expanded"][data-active-game=""] .fleet-game-media {
@@ -3013,10 +3068,8 @@ noscript {
 .member-brawl-dialog[data-window-state="docked"][data-active-game=""] .fleet-game-grid {
   grid-template-columns: minmax(0,1fr);
 }
-.member-brawl-dialog[data-window-state="docked"][data-active-game=""] .fleet-game-card {
-  padding: 6px 9px;
-}
 .member-brawl-dialog[data-window-state="docked"][data-active-game=""] .fleet-game-launch {
+  padding: 6px 9px;
   flex-direction: row;
   align-items: center;
   gap: 12px;

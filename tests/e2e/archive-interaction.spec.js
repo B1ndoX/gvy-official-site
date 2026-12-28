@@ -71,6 +71,51 @@ test("gallery starts at the last published photo and lightbox follows the same o
   await expect(featured).toBeFocused();
 });
 
+test("keyboard navigation opens the selected photo and blank space dismisses the lightbox", async ({ page }) => {
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const cards = page.locator("[data-archive-grid] > [data-archive-open]");
+  await page.locator(nodeSelector).first().click();
+  await cards.first().focus();
+  await page.keyboard.press("ArrowRight");
+  await expectSettled(page, 1);
+  await page.keyboard.press("Enter");
+  const dialog = page.locator("[data-archive-dialog]");
+  const image = dialog.locator("img");
+  await expect(image).toHaveAttribute("src", await cards.nth(1).locator("img").getAttribute("src"));
+  await image.click();
+  await expect(dialog).toBeVisible();
+  await page.mouse.click(12, 12);
+  await expect(dialog).toBeHidden();
+  await expect(cards.nth(1)).toBeFocused();
+  expect(await cards.evaluateAll(items => items.filter(item => item.tabIndex === 0).length)).toBe(1);
+  await page.keyboard.press("Tab");
+  await expect(page.locator(nodeSelector).nth(1)).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Space");
+  await expect(page.locator("[data-archive-carousel-toggle]")).toBeFocused();
+});
+
+test("lightbox falls back to the original once and recovers on navigation", async ({ page }) => {
+  await page.route("**/assets/gallery/optimized/*.webp", route => route.abort());
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const cards = page.locator("[data-archive-grid] > [data-archive-open]");
+  await page.locator(nodeSelector).first().click();
+  await cards.first().click();
+  const dialog = page.locator("[data-archive-dialog]");
+  await expect(dialog).toHaveAttribute("data-image-state", "ready");
+  const original = await cards.first().locator("img").evaluate(image => image.src);
+  expect(await dialog.locator("img").evaluate(image => image.currentSrc)).toBe(original);
+
+  const next = await cards.nth(1).locator("img").evaluate(image => image.src);
+  let attempts = 0;
+  await page.route(next, route => { attempts++; return route.abort(); });
+  await dialog.locator("[data-archive-next]").click();
+  await expect(dialog).toHaveAttribute("data-image-state", "error");
+  await dialog.locator("[data-archive-prev]").click();
+  await expect(dialog).toHaveAttribute("data-image-state", "ready");
+  expect(attempts).toBe(1);
+});
+
 test("node selection is immediate, moves without a fade, and rapid selection obeys the last input", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1512, height: 982 });
   const failures = collectRuntimeFailures(page);
@@ -216,6 +261,30 @@ test("photo dragging settles once and stays selected, while only short clicks op
 
 test.describe("native mobile gestures", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  test("lightbox accepts only deliberate single-finger horizontal swipes", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "Native CDP touch input requires Chromium.");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.locator(nodeSelector).first().tap();
+    const cards = page.locator("[data-archive-grid] > [data-archive-open]");
+    await cards.first().tap();
+    const image = page.locator("[data-archive-dialog-image]");
+    const session = await page.context().newCDPSession(page);
+    const swipe = async (dy, multi = false) => {
+      const points = (x, y) => multi ? [{ id: 1, x, y }, { id: 2, x: x - 85, y }] : [{ id: 1, x, y }];
+      const touch = (type, touchPoints) => session.send("Input.dispatchTouchEvent", { type, touchPoints });
+      await touch("touchStart", points(260, 365));
+      await touch("touchMove", points(165, 365 + dy));
+      await touch("touchEnd", []);
+    };
+    const first = await cards.first().locator("img").getAttribute("src");
+    await swipe(190);
+    await expect(image).toHaveAttribute("src", first);
+    await swipe(10, true);
+    await expect(image).toHaveAttribute("src", first);
+    await swipe(10);
+    await expect(image).toHaveAttribute("src", await cards.nth(1).locator("img").getAttribute("src"));
+  });
 
   test("holding and native swiping the nodes cannot fight autoplay or accidentally select a photo", async ({ page, browserName }, testInfo) => {
     test.skip(browserName !== "chromium", "Native CDP touch input requires Chromium; physical Safari remains a separate check.");
@@ -425,7 +494,7 @@ test("cached page lifecycle preserves exactly one controller and gallery interac
 });
 
 test("a legally reduced two-photo gallery still supports nodes, cloning and the correct lightbox", async ({ page }) => {
-  await page.route("http://127.0.0.1:8001/", async (route) => {
+  await page.route("/", async (route) => {
     const response = await route.fetch();
     const html = await response.text();
     const gallery = parseGalleryState(html);
