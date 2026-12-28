@@ -38,7 +38,7 @@
 .hangar-ring-track { stroke: #1e2e39; }
 .hangar-ring-progress { stroke: var(--hangar-accent); stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
 .hangar-dial-content { position: absolute; inset: 12%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.hangar-dial .hangar-flip { --rotor-width: clamp(18px, 9.5cqi, 25px); gap: 3px; }
+.hangar-dial .hangar-flip { --rotor-width: clamp(15px, 9.5cqi, 25px); gap: 3px; }
 .hangar-dial .hangar-rotor-pair { gap: 2px; }
 .hangar-phase { color: var(--hangar-accent); font-size: 16px; font-weight: 500; letter-spacing: .14em; }
 .hangar-target { margin: 5px 0 13px; font-size: 10px; color: #95acbb; letter-spacing: .08em; }
@@ -74,6 +74,12 @@
 .hangar-sync-row { display: grid; gap: 3px; margin: 9px 0 0; color: #d6ae92; font-size: 10px; }
 .hangar-disclaimer { margin: 9px 0 0; color: #768d9f; font-size: 10px; line-height: 1.65; }
 .hangar-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+@media (pointer: coarse) {
+  .hangar-close { width: 44px; height: 44px; padding: 12px; }
+}
+@media (min-width: 761px) and (max-width: 980px) {
+  .fleet-tools { margin-left: 12px; }
+}
 @media (max-width: 760px) {
   .fleet-tools { grid-row: 1; grid-column: 1; justify-self: end; align-self: center; gap: 6px; margin: 0 12px 0 0; }
   .fleet-tools .fleet-games-jump { min-height: 40px; font-size: .6rem; }
@@ -88,6 +94,26 @@
   .command-nav .fleet-brand { padding-inline: 12px; gap: 6px; }
   .command-nav .brand-sigil { width: 30px; height: 30px; }
   .hangar-panel { padding: 16px; }
+}
+@media (max-width: 559px) {
+  .hangar-dial { width: min(100%, clamp(176px, 100dvh - 356px, 264px)); }
+}
+@media (min-width: 560px) and (max-height: 610px) {
+  .hangar-panel:popover-open {
+    display: grid;
+    left: 50%;
+    translate: -50% 0;
+    width: min(588px, 100vw - 24px);
+    padding: 12px 16px;
+    grid-template-columns: clamp(172px, 52dvh, min(38vw, 250px)) 1fr;
+    column-gap: 18px;
+    align-items: center;
+  }
+  .hangar-dashboard { display: contents; }
+  .hangar-dial { grid-column: 1; grid-row: 1 / 4; }
+  .hangar-panel-heading, .hangar-forecast, .hangar-data { grid-column: 2; }
+  .hangar-time-row { padding-block: 6px; }
+  .hangar-data { padding-top: 7px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hangar-clock-trigger,.hangar-edge-glow { transition: none; }

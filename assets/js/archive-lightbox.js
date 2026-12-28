@@ -55,7 +55,7 @@ export function initArchiveLightbox({ root = globalThis.document } = {}) {
   const openers = Array.from(root.querySelectorAll?.("[data-archive-open]") || []);
   const body = root.body;
   const previousBodyOverflow = body?.style?.overflow || "";
-  let touchStartX = null;
+  let swipeStart = null;
 
   dialogImage.removeAttribute?.("src");
   dialogImage.removeAttribute?.("srcset");
@@ -65,6 +65,13 @@ export function initArchiveLightbox({ root = globalThis.document } = {}) {
     dialog.dataset.imageState = "ready";
   };
   const onImageError = () => {
+    if (!dialog.open) return;
+    // Browsers do not retry src on network failure of a selected srcset candidate.
+    if (dialogImage.hasAttribute("srcset")) {
+      dialogImage.removeAttribute("srcset");
+      dialogImage.removeAttribute("sizes");
+      return;
+    }
     dialog.dataset.imageState = "error";
   };
 
@@ -84,6 +91,7 @@ export function initArchiveLightbox({ root = globalThis.document } = {}) {
   };
 
   const close = () => {
+    swipeStart = null;
     if (dialog.open) dialog.close();
     dialogImage.removeAttribute?.("src");
     dialogImage.removeAttribute?.("srcset");
@@ -112,7 +120,7 @@ export function initArchiveLightbox({ root = globalThis.document } = {}) {
     if (position !== undefined) open(position, trigger);
   };
   const onDialogClick = (event) => {
-    if (event.target === dialog) close();
+    if (event.target === dialog || event.target.matches(".archive-dialog-shell, figure")) close();
   };
   const onCancel = (event) => {
     event.preventDefault();
@@ -132,13 +140,16 @@ export function initArchiveLightbox({ root = globalThis.document } = {}) {
     }
   };
   const onTouchStart = (event) => {
-    touchStartX = event.changedTouches?.[0]?.clientX ?? null;
+    swipeStart = event.touches.length === 1 ? event.touches[0] : null;
   };
+  const onTouchCancel = () => { swipeStart = null; };
   const onTouchEnd = (event) => {
-    if (touchStartX == null) return;
-    const endX = event.changedTouches?.[0]?.clientX;
-    const direction = getSwipeDirection(touchStartX, endX, 48);
-    touchStartX = null;
+    const start = swipeStart;
+    swipeStart = null;
+    const end = event.changedTouches[0];
+    if (!start || event.touches.length || end?.identifier !== start.identifier) return;
+    if (Math.abs(end.clientY - start.clientY) >= Math.abs(end.clientX - start.clientX)) return;
+    const direction = getSwipeDirection(start.clientX, end.clientX);
     if (direction === "previous") showPrevious();
     if (direction === "next") showNext();
   };
@@ -151,6 +162,7 @@ export function initArchiveLightbox({ root = globalThis.document } = {}) {
   dialog.addEventListener("cancel", onCancel);
   dialog.addEventListener("touchstart", onTouchStart, { passive: true });
   dialog.addEventListener("touchend", onTouchEnd, { passive: true });
+  dialog.addEventListener("touchcancel", onTouchCancel, { passive: true });
   dialogImage.addEventListener("load", onImageLoad);
   dialogImage.addEventListener("error", onImageError);
   root.addEventListener?.("keydown", onKeyDown);
@@ -167,6 +179,7 @@ export function initArchiveLightbox({ root = globalThis.document } = {}) {
       dialog.removeEventListener("cancel", onCancel);
       dialog.removeEventListener("touchstart", onTouchStart);
       dialog.removeEventListener("touchend", onTouchEnd);
+      dialog.removeEventListener("touchcancel", onTouchCancel);
       dialogImage.removeEventListener("load", onImageLoad);
       dialogImage.removeEventListener("error", onImageError);
       root.removeEventListener?.("keydown", onKeyDown);

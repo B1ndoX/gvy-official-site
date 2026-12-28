@@ -33,7 +33,6 @@ export function initMemberBrawlDialog({
   const cacheNote=dialog?.querySelector?.('[data-ship-cache-note]');
   if (!dialog || !frame || !viewport || !openers.length) return { cleanup() {} };
 
-  const cardPreviews=initGameCardPreviews({root:dialog,view});
   const body = root.body;
   const smallScreen = view?.matchMedia?.("(max-width: 600px), (max-height: 440px) and (pointer: coarse)");
   const visualViewport = view?.visualViewport;
@@ -41,6 +40,9 @@ export function initMemberBrawlDialog({
   let state = "closed", restoreFocus = null, previousBodyOverflow = "", scrollLocked = false;
   let fitFrame = 0, expandedWidth = 960, expandedHeight = 600;
   let activeGame = "", generation = 0, membersSent = false, shipMembers = null;
+  const cardPreviews = initGameCardPreviews({
+    root: dialog, view, isChooserOpen: () => state === "expanded" && !activeGame,
+  });
   const names = { members: "舰队成员大乱斗", ships: "星际飞船大乱斗", flight: "像素飞行" };
   const shipCache=createShipGameCache({view,onProgress(data){
     if(cachePanel){cachePanel.hidden=false;cachePanel.dataset.state=data.type;}
@@ -59,11 +61,11 @@ export function initMemberBrawlDialog({
     closeButton?.setAttribute("title", dockable ? "收起到右下角，战斗继续" : closeTitle);
   };
   const updateGame = (game) => {
-    cardPreviews.stop(true);
     activeGame = game;
     if(fullscreenButton)fullscreenButton.hidden=!game;
     dialog.dataset.activeGame = game;
     if (hub) hub.hidden = Boolean(game);
+    cardPreviews.sync();
     if (toolbar) toolbar.hidden = !game;
     frame.hidden = !game;
     frame.title = names[game] || "舰队游戏";
@@ -76,17 +78,18 @@ export function initMemberBrawlDialog({
     generation++;
     membersSent = false;
     shipMembers = null;
+    if (status) status.textContent = "";
     // One iframe owns one game. Navigation tears down its animation/WebGL
     // context; a hidden second simulation is never retained behind the hub.
     frame.removeAttribute("src");
     updateGame("");
   };
   const setState = (next) => {
-    if(next!=="expanded")cardPreviews.stop(true);
     state = next;
     dialog.dataset.windowState = next;
     frame.inert = next === "docked";
     if (hub) hub.inert = next === "docked";
+    cardPreviews.sync();
     if (next === "docked") frame.setAttribute("aria-hidden", "true");
     else frame.removeAttribute("aria-hidden");
     for (const opener of openers) opener.setAttribute("aria-expanded", String(next !== "closed"));
@@ -326,7 +329,6 @@ export function initMemberBrawlDialog({
     const previous = activeGame;
     unloadGame();
     shipCache.resume();
-    if (status) status.textContent = "";
     applyFit(); requestFit();
     choices.find((choice) => choice.dataset.gameSelect === previous)?.focus?.({ preventScroll: true });
   };

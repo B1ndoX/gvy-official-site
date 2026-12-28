@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, writeFile, mkdir, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { syncMembers, parseFirstPage, fetchMembers, hash, decodeRoster, ROSTER_PATH, validateRosterAssets, assertSyncHealth } from "../scripts/lib/rsi-members.mjs";
+import { syncMembers, fetchMembers, hash, decodeRoster, ROSTER_PATH, validateRosterAssets, assertSyncHealth } from "../scripts/lib/rsi-members.mjs";
 import { assertReadyToPromote, verifiedStatusReports, assertPublished, REQUIRED_CHECKS } from "../scripts/lib/rsi-sync-release.mjs";
 
 const png = Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000b49444154789c636000020000050001a5f645400000000049454e44ae426082", "hex");
@@ -13,8 +13,8 @@ const cards = (items) => items.map((item) => `<li class="member-item js-member-i
   <a class="membercard" href="/citizens/${item.handle}"><span class="thumb"><img src="${item.avatar}"></span><span class="right">
   <span class="roles"><ul><li>CEO</li><li>HR</li></ul></span><span class="frontinfo"><span class="name-wrap"><span class="trans-03s name data4">${escape(item.name)}</span>
   <span class="nick">${item.handle}</span></span><span class="rank">${item.rank}</span></span></span></a><div></div></li>`).join("");
-const page = (items, total = items.length) => `<title>Members - 星远 [GVY] - Organizations</title><input name="symbol" value="GVY"><span class="totalrows js-totalrows">${total} members</span><ul id="members-data">${cards(items)}</ul>`;
-const html = (value) => new Response(value, { headers: { "content-type": "text/html" } });
+const page = (items, total = items.length) => ({ success: 1, code: "OK", data: { totalrows: total, html: cards(items) } });
+const membersEndpoint = "https://robertsspaceindustries.com/api/orgs/getOrgMembers";
 const initial = [record("Alpha"), record("Bravo"), record("Charlie")];
 async function temporary(fn) {
   const root = await mkdtemp(resolve(tmpdir(), "gvy-member-test-"));
@@ -23,7 +23,7 @@ async function temporary(fn) {
 function source(items, { image = png, failAvatar = false, conditional = false, calls = [] } = {}) {
   return async (url, options = {}) => {
     calls.push({ url, options });
-    if (url.endsWith("/members")) return html(page(items));
+    if (url === membersEndpoint) return Response.json(page(items));
     if (failAvatar) return new Response("not an image", { headers: { "content-type": "text/html" } });
     if (conditional && options.headers["If-None-Match"] === '"unchanged"') return new Response(null, { status: 304 });
     return new Response(image, { headers: { "content-type": "image/png", etag: '"unchanged"' } });
@@ -40,30 +40,95 @@ async function snapshot(root) {
   await walk(root); return files;
 }
 
-test("public member parser balances nested roles and preserves escaped display names/handles", () => {
-  const parsed = parseFirstPage(page([record("Handle_123", '<Alice & "Bob">')]));
+test("public member parser balances nested roles and preserves escaped display names/handles", async () => {
+  const parse = async (value) => fetchMembers(async () => Response.json(value));
+  const parsed = await parse(page([record("Handle_123", '<Alice & "Bob">')]));
   assert.equal(parsed.total, 1); assert.equal(parsed.members[0].name, '<Alice & "Bob">');
   assert.equal(parsed.members[0].handle, "Handle_123"); assert.equal(parsed.members[0].rank, "星舰船员");
-  assert.throws(() => parseFirstPage(page(initial).replace('value="GVY"', 'value="OTHER"')), /organization/);
-  assert.throws(() => parseFirstPage(page(initial).replace(/<\/ul>$/, "")), /truncated/);
-  assert.throws(() => parseFirstPage(page(initial).replace('/media/Alpha/avatar/example.png', 'https://example.com/avatar.png')), /host/);
-  assert.throws(() => parseFirstPage(page(initial, 0)), /total/);
+  const wrong = page(initial);
+  wrong.data.html = wrong.data.html.replace('data-org-sid="GVY"', 'data-org-sid="OTHER"');
+  await assert.rejects(parse(wrong), /organization/);
+  const truncated = page(initial);
+  truncated.data.html = truncated.data.html.slice(0, -5);
+  await assert.rejects(parse(truncated), /truncated/);
+  await assert.rejects(parse(page([{ ...record("Alpha"), avatar: "https://example.com/avatar.png" }])), /host/);
+  await assert.rejects(parse(page(initial, 0)), /total/);
 });
 
 test("membership beyond 32 follows official pagination once per required page and rejects partial/duplicate data", async () => {
   const records = Array.from({ length: 33 }, (_, i) => record(`member${i}`));
   const calls = [];
   const fetchImpl = async (url, options) => {
+    if (url !== membersEndpoint) return new Response("presentation page denied", { status: 403 });
     calls.push({ url, options });
-    if (url.endsWith("/members")) return html(page(records.slice(0, 32), 33));
-    assert.deepEqual(JSON.parse(options.body), { symbol: "GVY", page: 2, pagesize: 32 });
-    return Response.json({ success: 1, code: "OK", data: { totalrows: 33, html: cards(records.slice(32)) } });
+    return Response.json(page(calls.length === 1 ? records.slice(0, 32) : records.slice(32), 33));
   };
-  assert.equal((await fetchMembers(fetchImpl)).members.length, 33); assert.equal(calls.length, 2);
-  await assert.rejects(fetchMembers(async (url) => url.endsWith("/members") ? html(page(records.slice(0, 32), 33)) :
-    Response.json({ success: 1, code: "OK", data: { totalrows: 33, html: "" } })), /pagination/);
-  await assert.rejects(fetchMembers(async () => html(page([record("Same"), record("same")]))), /duplicate/);
+  assert.equal((await fetchMembers(fetchImpl)).members.length, 33);
+  assert.equal(calls.length, 2);
+  for (const [i, { options }] of calls.entries()) {
+    assert.equal(options.method, "POST");
+    assert.deepEqual(JSON.parse(options.body), { symbol: "GVY", page: i + 1, pagesize: 32 });
+  }
+  for (const last of [page([], 33), page(records.slice(32), 34), page(records.slice(31), 33)]) {
+    const parts = [page(records.slice(0, 32), 33), last];
+    await assert.rejects(fetchMembers(async () => Response.json(parts.shift())), /pagination/);
+  }
+  await assert.rejects(fetchMembers(async () => Response.json(page([record("Same"), record("same")]))), /duplicate/);
 });
+
+test("one page validates hidden counts, source format and organization on every card", async () => {
+  const mixed = page(initial, 4);
+  mixed.data.html += '<li class="js-member-item org-visibility-R" data-org-sid="GVY"></li>';
+  const parsed = await fetchMembers(async () => Response.json(mixed));
+  assert.equal(parsed.redacted, 1);
+  assert.equal(parsed.members.length, 3);
+  const json = { headers: { "content-type": "application/json ; charset=utf-8" } };
+  assert.equal((await fetchMembers(async () => Response.json(mixed, json))).total, 4);
+  await assert.rejects(fetchMembers(async () => new Response("<html>interstitial</html>", {headers: {"content-type": "text/html"}})), /content-type/);
+  for (const bad of [page(initial, 1001), page(initial, 32), { ...page(initial), success: 0 }, { ...page(initial), code: "error" }]) {
+    await assert.rejects(fetchMembers(async () => Response.json(bad)));
+  }
+});
+
+test("a transient source error can recover, but explicit backoff and oversized bodies stop immediately", async () => {
+  let calls = 0;
+  const roster = await fetchMembers(async () => ++calls === 1
+    ? new Response("unavailable", { status: 503 }) : Response.json(page(initial)));
+  assert.equal(calls, 2);
+  assert.equal(roster.total, initial.length);
+  calls = 0;
+  await assert.rejects(fetchMembers(async () => {
+    calls++;
+    return new Response("back off", { status: 503, headers: { "retry-after": "120" } });
+  }), /page 1 HTTP 503/);
+  assert.equal(calls, 1);
+  for (const response of [
+    Response.json(page(initial), { headers: { "content-length": "2000001" } }),
+    Response.json("x".repeat(2_000_001)),
+  ]) {
+    await assert.rejects(fetchMembers(async () => response), /response too large/);
+    assert.ok(response.bodyUsed);
+  }
+});
+
+test("source failures stop at the failing stage and never overwrite the published roster", () => temporary(async root => {
+  await syncMembers({ root, fetchImpl: source(initial) });
+  const before = await snapshot(root);
+  for (const [stage, status] of [["page 1",403], ["page 1",304], ["page 1",429], ["page 2",403], ["avatar",403]]) {
+    let calls = 0, rejected;
+    const fetchImpl = async (url) => {
+      calls++;
+      if (stage === "page 2" && calls === 1) return Response.json(page(Array.from({length:32}, (_,i)=>record("m"+i)),33));
+      if (stage === "avatar" && url === membersEndpoint) return Response.json(page(initial));
+      rejected = new Response(status === 304 ? null : "untrusted response", {status});
+      return rejected;
+    };
+    await assert.rejects(syncMembers({root,fetchImpl}), new RegExp(stage + ".*HTTP " + status));
+    assert.equal(calls, stage === "page 1" ? 1 : 2);
+    if (rejected.body) assert.equal(rejected.bodyUsed, true);
+    assert.deepEqual(await snapshot(root), before);
+  }
+}));
 
 test("snapshot applies joins, leaves, rename, rank, and same-URL avatar content changes; A to B to A remains correct", () => temporary(async (root) => {
   await syncMembers({ root, fetchImpl: source(initial) });
@@ -97,7 +162,9 @@ test("empty, greatly reduced, broken avatar or incomplete inputs leave every old
   await assert.rejects(syncMembers({ root, fetchImpl: source([]) }));
   await assert.rejects(syncMembers({ root, fetchImpl: source(initial.slice(0, 1)) }), /50%/);
   await assert.rejects(syncMembers({ root, fetchImpl: source(initial, { failAvatar: true }) }), /raster/);
-  await assert.rejects(syncMembers({ root, fetchImpl: async () => html(page(initial).replace(/<\/ul>$/, "")) }), /truncated/);
+  const truncated = page(initial);
+  truncated.data.html = truncated.data.html.slice(0, -5);
+  await assert.rejects(syncMembers({ root, fetchImpl: async () => Response.json(truncated) }), /truncated/);
   assert.deepEqual(await snapshot(root), before);
 }));
 

@@ -195,6 +195,7 @@ jobs:
     timeout-minutes: 30
     env:
       GVY_VERIFICATION_PLAN: ${{ needs.plan.outputs.plan }}
+      SHIP_BROWSER: ${{ contains(fromJSON(needs.plan.outputs.plan).suites, 'all') || contains(fromJSON(needs.plan.outputs.plan).suites, 'ship-release-entry.spec.js') }}
     steps:
       - name: Require a successful scope calculation
         env:
@@ -213,26 +214,47 @@ jobs:
           node scripts/check-node.mjs
           node scripts/run-verification.mjs validate
           npm ci --ignore-scripts
-      - name: Ensure FFmpeg is available for media checks
-        if: needs.plan.outputs.media == 'true'
+      - name: Prepare Linux dependencies for selected checks
+        if: needs.plan.outputs.browser == 'true' || needs.plan.outputs.media == 'true'
         run: |
-          if ! command -v ffmpeg >/dev/null; then
-            sudo apt-get update
-            sudo apt-get install -y --no-install-recommends ffmpeg
+          packages=()
+          if [ "${{ needs.plan.outputs.media }}" = true ] && ! command -v ffmpeg >/dev/null; then
+            packages+=(ffmpeg)
           fi
-          ffmpeg -version
+          if [ "${{ needs.plan.outputs.browser }}" = true ] && [ -z "$(fc-list ':lang=zh-cn' family)" ]; then
+            packages+=(fonts-noto-cjk)
+          fi
+          if [ "$SHIP_BROWSER" = true ]; then
+            for package in xvfb xauth libgl1-mesa-dri libglx-mesa0; do
+              dpkg -s "$package" >/dev/null 2>&1 || packages+=("$package")
+            done
+          fi
+          if (( ${#packages[@]} )); then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends "${packages[@]}"
+          fi
+          if [ "${{ needs.plan.outputs.media }}" = true ]; then ffmpeg -version; fi
       - name: Prepare the selected Chromium browser
         if: needs.plan.outputs.browser == 'true'
         run: |
-          # MP4 playback requires H.264 support in the Linux browser.
-          if [ "${{ needs.plan.outputs.media == 'true' || contains(fromJSON(needs.plan.outputs.plan).suites, 'member-smoke.spec.js') }}" = true ]; then
+          # Verify a Chinese font covers 星 and 远 before measuring layout.
+          fonts=$(fc-list ':lang=zh-cn:charset=661f 8fdc' family)
+          test -n "$fonts"
+          echo "$fonts" | sort -u
+          # MP4 playback needs H.264 and the ship test needs a full X11 browser.
+          if [ "$SHIP_BROWSER" = true ] || [ "${{ needs.plan.outputs.media == 'true' || contains(fromJSON(needs.plan.outputs.plan).suites, 'member-smoke.spec.js') }}" = true ]; then
             google-chrome --version
             echo "GVY_BROWSER_CHANNEL=chrome" >> "$GITHUB_ENV"
           else
             npx playwright install --with-deps --only-shell chromium
           fi
       - name: Run the selected real checks
-        run: node scripts/run-verification.mjs tools
+        run: |
+          if [ "$SHIP_BROWSER" = true ]; then
+            xvfb-run -a -s '-screen 0 1920x1080x24' node scripts/run-verification.mjs tools
+          else
+            node scripts/run-verification.mjs tools
+          fi
       - name: Keep browser proof and failure traces outside the source tree
         if: always() && needs.plan.outputs.browser == 'true'
         uses: actions/upload-artifact@v6

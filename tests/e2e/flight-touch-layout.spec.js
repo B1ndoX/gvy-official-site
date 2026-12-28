@@ -15,18 +15,36 @@ async function center(locator, id = 1) {
   return { x: x + width / 2, y: y + height / 2, id };
 }
 
-async function openEditor(game, sendTouch) {
+async function openEditor(page, game) {
+  const cdp = await page.context().newCDPSession(page);
+  const sendTouch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
   await sendTouch('touchStart', await center(game.getByRole('button', { name: '虚拟按键', exact: true })));
   await expect(game.getByText('拖动按钮调整位置', { exact: true })).toBeVisible();
   await sendTouch('touchEnd');
+  return sendTouch;
+}
+
+async function finishEditor(game, sendTouch) {
+  const done = game.getByRole('button', { name: '完成', exact: true });
+  await expect.poll(() => done.evaluate(button => {
+    const r = button.getBoundingClientRect();
+    return button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+  })).toBe(true);
+  // After a drag the browser may suppress the compatibility click. The
+  // editor must accept the native press before the finger is released.
+  await sendTouch('touchStart', await center(done));
+  await expect(done).toBeHidden();
+  await sendTouch('touchEnd');
+  // While editing, the same D-pad press starts a drag. Confirm the mode
+  // change before rotating the viewport or checking flight input.
+  await expect(game.locator('.flight-touch-console')).toHaveAttribute('data-editing', 'false');
+  await expect(game.getByText('拖动按钮调整位置', { exact: true })).toBeHidden();
 }
 
 test('a saved touch layout is reachable after changing orientation and returns to its original position', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Uses native Chromium touch input.');
   const game = await openFlight(page);
-  const cdp = await page.context().newCDPSession(page);
-  const sendTouch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
-  await openEditor(game, sendTouch);
+  const sendTouch = await openEditor(page, game);
   const dpad = game.locator('.flight-dpad');
   const point = await center(dpad);
   await sendTouch('touchStart', point);
@@ -39,7 +57,7 @@ test('a saved touch layout is reachable after changing orientation and returns t
     return { top: button.top - area.top, bottom: area.bottom - button.bottom, height: area.height };
   });
   await expect.poll(async () => (await pos()).top).toBeLessThan(180);
-  await game.getByRole('button', { name: '完成', exact: true }).tap();
+  await finishEditor(game, sendTouch);
   const portrait = await pos();
 
   await page.setViewportSize({ width: 844, height: 390 });
@@ -59,12 +77,47 @@ test('a saved touch layout is reachable after changing orientation and returns t
   await expect.poll(pos).toEqual(portrait);
 });
 
+test('the editor stays usable when a virtual key is dragged onto Done', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Uses native Chromium touch input.');
+  const game = await openFlight(page);
+  const sendTouch = await openEditor(page, game);
+  const boost = game.getByRole('button', { name: /推进，按住开启/ });
+  const done = game.getByRole('button', { name: '完成', exact: true });
+  const target = await center(done);
+  await sendTouch('touchStart', await center(boost));
+  await sendTouch('touchMove', target);
+  await sendTouch('touchEnd');
+  await expect.poll(async () => Math.abs((await center(boost)).y - target.y)).toBeLessThan(2);
+  await finishEditor(game, sendTouch);
+  await expect(boost).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('short landscape views keep touch controls inside the visible game frame', async ({ page, browserName }) => {
+  const game = await openFlight(page);
+  for (const [width, height] of [[568, 320], [720, 360], [780, 300], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => game.locator('.flight-shell').evaluate(shell => {
+      if (innerWidth < innerHeight || shell.clientHeight > innerHeight) return false;
+      const buttons = [...shell.querySelectorAll('.flight-touch-console button')];
+      return buttons.length > 0 && buttons.every(button => {
+        const r = button.getBoundingClientRect();
+        return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight &&
+          button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+      });
+    }), String(width)).toBe(true);
+    if (width === 568 && browserName === 'chromium') {
+      await game.getByRole('button', { name: '显示界面按钮' }).tap();
+      const sendTouch = await openEditor(page, game);
+      await finishEditor(game, sendTouch);
+    }
+    await game.getByRole('button', { name: '视角', exact: true }).tap();
+  }
+});
+
 test('another finger cannot take over an active button drag', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Uses native Chromium multi-touch input.');
   const game = await openFlight(page);
-  const cdp = await page.context().newCDPSession(page);
-  const sendTouch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
-  await openEditor(game, sendTouch);
+  const sendTouch = await openEditor(page, game);
   const view = game.getByRole('button', { name: '视角', exact: true });
   const boost = game.getByRole('button', { name: /推进，按住开启/ });
   const first = await center(view);
@@ -76,8 +129,27 @@ test('another finger cannot take over an active button drag', async ({ page, bro
   await expect.poll(async () => (await center(view)).y).toBeLessThan(first.y - 100);
   await expect.poll(() => center(boost, 2)).toEqual(second);
   await expect(boost).toHaveAttribute('aria-pressed', 'false');
-  await game.getByRole('button', { name: '重置', exact: true }).tap();
+  await sendTouch('touchStart', await center(game.getByRole('button', { name: '重置', exact: true })));
   await expect.poll(() => center(view)).toEqual(first);
-  await game.getByRole('button', { name: '完成', exact: true }).tap();
-  await expect(game.getByText('拖动按钮调整位置', { exact: true })).toBeHidden();
+  await sendTouch('touchEnd');
+  await finishEditor(game, sendTouch);
+});
+
+test('touch layout actions keep keyboard activation and ignore the secondary mouse button', async ({page, browserName}) => {
+  test.skip(browserName !== 'chromium', 'Uses native Chromium touch input.');
+  const game = await openFlight(page);
+  const sendTouch = await openEditor(page, game);
+  const dpad = game.locator('.flight-dpad');
+  const start = await center(dpad);
+  await sendTouch('touchStart', start);
+  await sendTouch('touchMove', { ...start, y: start.y - 90 });
+  await sendTouch('touchEnd');
+  await expect.poll(() => center(dpad)).not.toEqual(start);
+  await game.getByRole('button', { name: '重置', exact: true }).press('Enter');
+  await expect.poll(() => center(dpad)).toEqual(start);
+  const done = game.getByRole('button', { name: '完成', exact: true });
+  await done.click({ button: 'right' });
+  await expect(done).toBeVisible();
+  await done.press('Enter');
+  await expect(game.locator('.flight-touch-console')).toHaveAttribute('data-editing', 'false');
 });

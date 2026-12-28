@@ -1,5 +1,5 @@
 /** Short recordings only: previews never create game iframes or simulations. */
-export function initGameCardPreviews({root,view=globalThis}={}){
+export function initGameCardPreviews({root,view=globalThis,isChooserOpen=()=>true}={}){
   const cards=Array.from(root?.querySelectorAll?.('[data-game-card]')||[]);
   let active=null,timer=0,frame=0,keyboardIntent=false;
   const listeners=[];
@@ -10,32 +10,42 @@ export function initGameCardPreviews({root,view=globalThis}={}){
     card.style.removeProperty('--card-rx');card.style.removeProperty('--card-ry');card.style.removeProperty('--card-glow-angle');}
   };
   const play=async(card)=>{
+    if (!visible() || !canAutoplay()) return;
     const rx=card.style.getPropertyValue('--card-rx'),ry=card.style.getPropertyValue('--card-ry');stop();if(rx)card.style.setProperty('--card-rx',rx);if(ry)card.style.setProperty('--card-ry',ry);active=card;const video=card.querySelector('video');if(!video)return;
     video.muted=true;if(!video.getAttribute('src'))video.src=video.dataset.src;
     try{await video.play();if(active!==card){video.pause();return;}card.classList.add('is-previewing');
     }catch{/* Leave the still image and launch button usable if autoplay is unavailable. */}
   };
-  const automatic=()=>view.matchMedia?.('(hover:hover) and (pointer:fine)').matches&&!view.matchMedia?.('(prefers-reduced-motion:reduce)').matches&&!view.navigator?.connection?.saveData;
   const canAutoplay=()=>!view.matchMedia?.('(prefers-reduced-motion:reduce)').matches&&!view.navigator?.connection?.saveData;
-  // Reobserve after foregrounding even if the card never crossed a threshold.
+  const automatic=()=>view.matchMedia?.('(hover:hover) and (pointer:fine)').matches&&canAutoplay();
+  const visible = () => isChooserOpen() && !root?.ownerDocument?.hidden;
+  const candidates = new Set();
+  let watcher;
   if(!automatic()&&canAutoplay()&&typeof view.IntersectionObserver==='function'){
-    const watcher=new view.IntersectionObserver(entries=>{
-      if (root.ownerDocument.hidden || !canAutoplay() || automatic()) return;
-      for(const entry of entries){
-        const card=entry.target;
-        if(entry.isIntersecting&&entry.intersectionRatio>=.55){if(active!==card)void play(card);}
-        else if(!entry.isIntersecting&&active===card)stop();
+    watcher=new view.IntersectionObserver(entries=>{
+      if (!visible() || !canAutoplay() || automatic()) return;
+      // A single layout change may expose several cards. Start just one video.
+      for (const {target, isIntersecting, intersectionRatio} of entries) {
+        if (isIntersecting && intersectionRatio >= .55) candidates.add(target);
+        else candidates.delete(target);
       }
+      const next = Array.from(candidates).at(-1);
+      if (!next) stop();
+      else if (active !== next) void play(next);
     },{threshold:[0,.55,1]});
-    const observeVisibleCards = () => {
-      watcher.disconnect();
-      if (root.ownerDocument.hidden || !canAutoplay() || automatic()) return;
-      for (const card of cards) if (card.querySelector('video')) watcher.observe(card);
-    };
-    observeVisibleCards();
-    bind(root.ownerDocument, 'visibilitychange', observeVisibleCards);
     listeners.push(()=>watcher.disconnect());
   }
+  // Dock thumbnails also intersect. Observe only the expanded chooser, and
+  // reobserve on restore even if a card never crossed a visibility threshold.
+  const sync = () => {
+    watcher?.disconnect();
+    candidates.clear();
+    if (!visible()) return stop(true);
+    if (!watcher || !canAutoplay() || automatic()) return;
+    for (const card of cards) if (card.querySelector('video')) watcher.observe(card);
+  };
+  sync();
+  bind(root?.ownerDocument,'visibilitychange',sync);
   bind(root?.ownerDocument,'keydown',event=>{if(event.key==='Tab')keyboardIntent=true;});
   bind(root?.ownerDocument,'pointerdown',()=>{keyboardIntent=false;});
   for(const card of cards){
@@ -46,6 +56,5 @@ export function initGameCardPreviews({root,view=globalThis}={}){
     bind(card,'focusin',event=>{if(keyboardIntent&&event.target.matches?.(':focus-visible'))enter();});
     bind(card,'focusout',event=>{if(!card.contains(event.relatedTarget))stop();});
   }
-  bind(root?.ownerDocument,'visibilitychange',()=>{if(root.ownerDocument.hidden)stop(true);});
-  return {stop,cleanup(){stop(true);listeners.forEach(remove=>remove());}};
+  return {sync,cleanup(){stop(true);listeners.forEach(remove=>remove());}};
 }

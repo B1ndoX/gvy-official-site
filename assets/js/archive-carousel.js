@@ -141,6 +141,7 @@ export function initArchiveCarousel({
   const pagination = archiveIndex?.querySelector?.("[data-archive-carousel-pagination]");
   const toggle = archiveIndex?.querySelector?.("[data-archive-carousel-toggle]");
   const positionLabel = archiveIndex?.querySelector?.("[data-archive-carousel-position]");
+  const lightbox = root?.querySelector?.("[data-archive-dialog]");
 
   if (!archiveIndex || !viewport || !track || sourceCards.length < 2) {
     return { cleanup() {} };
@@ -150,6 +151,9 @@ export function initArchiveCarousel({
   // keeping the original opener IDs used by the featured photos and publisher.
   const cards = sourceCards.slice().reverse();
   track.append(...cards);
+  // The selected photo is the single Tab stop inside the scrolling strip.
+  const viewportTabIndex = viewport.tabIndex;
+  viewport.tabIndex = -1;
 
   const frame = view?.requestAnimationFrame?.bind(view)
     || ((callback) => setTimeout(() => callback(Date.now()), 16));
@@ -251,6 +255,7 @@ export function initArchiveCarousel({
       const isActive = index === nextIndex;
       button.classList.toggle("is-active", isActive);
       button.tabIndex = isActive ? 0 : -1;
+      cards[index].tabIndex = button.tabIndex;
       if (isActive) button.setAttribute("aria-current", "true");
       else button.removeAttribute("aria-current");
     });
@@ -331,6 +336,9 @@ export function initArchiveCarousel({
   }
 
   function canMove() {
+    if (lightbox?.open) return false;
+    const focused = root.activeElement;
+    if ((track.contains(focused) || pagination?.contains(focused)) && focused.matches(":focus-visible")) return false;
     return shouldAdvanceCarousel({
       loopWidth,
       manuallyPaused,
@@ -437,7 +445,9 @@ export function initArchiveCarousel({
   function handleKeydown(event) {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     event.preventDefault();
-    animateToPhoto(activeNavigationIndex + (event.key === "ArrowRight" ? 1 : -1));
+    const current = cards.indexOf(event.target);
+    animateToPhoto((current < 0 ? activeNavigationIndex : current) + (event.key === "ArrowRight" ? 1 : -1));
+    cards[activeNavigationIndex].focus({ preventScroll: true });
   }
 
   function clearPointerClickPermission() {
@@ -677,10 +687,7 @@ export function initArchiveCarousel({
     event?.stopPropagation?.();
     manuallyPaused = !manuallyPaused;
     updateToggle();
-    if (!manuallyPaused) {
-      updatePagination({ reveal: true });
-      toggle?.blur?.();
-    }
+    if (!manuallyPaused) updatePagination({ reveal: true });
     lastTimestamp = null;
   }
 
@@ -966,6 +973,8 @@ export function initArchiveCarousel({
         clone.removeEventListener("click", handler);
         clone.remove();
       });
+      viewport.tabIndex = viewportTabIndex;
+      cards.forEach(card => card.removeAttribute("tabindex"));
       track.append(...sourceCards);
     },
   };

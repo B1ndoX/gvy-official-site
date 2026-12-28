@@ -1,10 +1,22 @@
 import {test,expect} from '@playwright/test';
 import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
+// Exercise the first request, validation, cache recovery and outages here.
+test.use({storageState: {cookies: [], origins: []}});
 const config = JSON.parse(fs.readFileSync(fileURLToPath(new URL('../fixtures/executive-hangar-config.json',import.meta.url))));
 const epoch = Date.parse(config.serverStartTimes.initialOpenTime), open = 3900123, closed = 7200227;
 const source = 'https://raw.githubusercontent.com/ArkanisCorporation/Exec-Hangar/main/config.json*';
 const trigger = '[data-hangar-open]', panel = '[data-hangar-panel]';
+test('landscape clock shows the dial and both window times together', async ({page})=>{
+  await page.setViewportSize({width:844,height:390});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await freeze(page,epoch+900000);await mock(page);await identity(page);
+  await page.locator(trigger).click();
+  await expect(page.locator('.hangar-dial')).toBeInViewport({ratio:1});
+  await expect(page.locator('[data-hangar-end]')).toBeInViewport({ratio:1});
+  expect(await page.locator(panel).evaluate(el=>el.scrollHeight-el.clientHeight)).toBeLessThanOrEqual(1);
+  await dialFits(page);
+});
 async function freeze(page,time) {await page.clock.install({time:time-1000});await page.clock.pauseAt(time);}
 async function mock(page, handler) {await page.route(source, handler || (route=>route.fulfill({json:config,headers:{'Access-Control-Allow-Origin':'*'}})));}
 async function identity(page) {
@@ -182,6 +194,12 @@ for (const width of [390,320]) test('touch disclosure fits the '+width+'px heade
   await expect(page.locator('[data-hangar-phase]')).toHaveText('充能中');
   await dialFits(page);
   await page.screenshot({path:testInfo.outputPath('hangar-phone-'+width+'.png')});
+  if (width === 320) {
+    await page.setViewportSize({width,height:568});
+    await expect(page.locator('.hangar-disclaimer')).toBeInViewport({ratio:1});
+    expect(await page.locator(panel).evaluate(el=>el.scrollHeight-el.clientHeight)).toBeLessThanOrEqual(1);
+    await dialFits(page);
+  }
   await page.locator('[data-hangar-close]').tap();await expect(page.locator(panel)).not.toBeVisible();
   expect(messages).toEqual([]);await context.close();
 });
