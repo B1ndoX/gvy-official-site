@@ -1,10 +1,9 @@
 {
   "schemaVersion": 1,
-  "checkedAt": "2026-12-20T23:50:00.252Z",
-  "success": true,
-  "runUrl": "https://github.com/B1ndoX/gvy-official-site/actions/runs/50696923812",
-  "publishedCommit": "8ccb22d3ad19b843cbe4993bd0fbf65a5069ac10",
+  "checkedAt": "2026-12-28T00:15:12.533Z",
+  "success": false,
+  "runUrl": "https://github.com/B1ndoX/gvy-official-site/actions/runs/52193442871",
+  "publishedCommit": "a1b98a31b594b11c564fb522939f9ff13b1fca85",
   "memberCount": 32,
-  "rosterSha256": "bd02e8545fe6f92f9888ba9ea5e032e5c1c366d1e6520365b79849367d62b932",
-  "changed": false
+  "error": "source HTTP 403"
 }
