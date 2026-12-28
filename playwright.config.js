@@ -19,7 +19,13 @@ export default defineConfig({
     // Keep timing diagnostics and the failure screenshot without recording
     // a competing screencast or serializing the DOM during video decode.
     { name: "playback", testMatch: playback,
-      use: { trace: { mode: "retain-on-failure", screenshots: false, snapshots: false } } },
+      use: {
+        trace: { mode: "retain-on-failure", screenshots: false, snapshots: false },
+        // The hosted Linux VM has shared memory. Keep decoded frames there
+        // instead of using the temporary filesystem workaround for containers.
+        ...(process.platform === "linux" && process.env.GITHUB_ACTIONS === "true"
+          ? { launchOptions: { ignoreDefaultArgs: ["--disable-dev-shm-usage"] } } : {}),
+      } },
     { name: "site", testIgnore: playback },
   ],
   timeout: 45_000,

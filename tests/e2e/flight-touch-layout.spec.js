@@ -24,8 +24,20 @@ async function openEditor(page, game) {
   return sendTouch;
 }
 
-async function finishEditor(game) {
-  await game.getByRole('button', { name: '完成', exact: true }).tap();
+async function finishEditor(game, sendTouch) {
+  const done = game.getByRole('button', { name: '完成', exact: true });
+  await expect.poll(() => done.evaluate(button => {
+    const r = button.getBoundingClientRect();
+    return button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+  })).toBe(true);
+  // Use the same native input stream as the drag. Playwright's tap dispatches
+  // down and up concurrently, even when a preceding drag is still settling.
+  await done.evaluate(button => button.addEventListener('pointerdown', event => {
+    button.pressedWith = event.pointerType;
+  }, { once: true }));
+  await sendTouch('touchStart', await center(done));
+  await expect(done).toHaveJSProperty('pressedWith', 'touch');
+  await sendTouch('touchEnd');
   // While editing, the same D-pad press starts a drag. Confirm the mode
   // change before rotating the viewport or checking flight input.
   await expect(game.locator('.flight-touch-console')).toHaveAttribute('data-editing', 'false');
@@ -48,7 +60,7 @@ test('a saved touch layout is reachable after changing orientation and returns t
     return { top: button.top - area.top, bottom: area.bottom - button.bottom, height: area.height };
   });
   await expect.poll(async () => (await pos()).top).toBeLessThan(180);
-  await finishEditor(game);
+  await finishEditor(game, sendTouch);
   const portrait = await pos();
 
   await page.setViewportSize({ width: 844, height: 390 });
@@ -79,11 +91,7 @@ test('the editor stays usable when a virtual key is dragged onto Done', async ({
   await sendTouch('touchMove', target);
   await sendTouch('touchEnd');
   await expect.poll(async () => Math.abs((await center(boost)).y - target.y)).toBeLessThan(2);
-  await expect.poll(() => done.evaluate(button => {
-    const r = button.getBoundingClientRect();
-    return button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
-  })).toBe(true);
-  await finishEditor(game);
+  await finishEditor(game, sendTouch);
   await expect(boost).toHaveAttribute('aria-pressed', 'false');
 });
 
@@ -102,8 +110,8 @@ test('short landscape views keep touch controls inside the visible game frame', 
     }), String(width)).toBe(true);
     if (width === 568 && browserName === 'chromium') {
       await game.getByRole('button', { name: '显示界面按钮' }).tap();
-      await openEditor(page, game);
-      await finishEditor(game);
+      const sendTouch = await openEditor(page, game);
+      await finishEditor(game, sendTouch);
     }
     await game.getByRole('button', { name: '视角', exact: true }).tap();
   }
@@ -126,5 +134,5 @@ test('another finger cannot take over an active button drag', async ({ page, bro
   await expect(boost).toHaveAttribute('aria-pressed', 'false');
   await game.getByRole('button', { name: '重置', exact: true }).tap();
   await expect.poll(() => center(view)).toEqual(first);
-  await finishEditor(game);
+  await finishEditor(game, sendTouch);
 });

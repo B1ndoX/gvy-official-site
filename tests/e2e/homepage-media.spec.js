@@ -3,11 +3,15 @@ import { collectRuntimeFailures, checkOperationSources } from "./smoke-checks.js
 import { observePlayback } from "./playback-audit.js";
 
 test("responsive navigation shows every destination and leaves section headings clear", async ({ page }) => {
+  // Load the initial fragment at the first size. A pending desktop fragment
+  // scroll can otherwise land after the first mobile navigation click.
+  const sizes = [[320,568], [390,844], [667,375], [768,1024], [1024,768], [1200,800], [1440,900]];
+  await page.setViewportSize({ width: sizes[0][0], height: sizes[0][1] });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/#fleet-signal");
   await page.waitForFunction(() => window.__gvyCinematicHomepage);
   await page.evaluate(() => document.fonts.ready);
-  for (const [width, height] of [[320,568], [390,844], [667,375], [768,1024], [1024,768], [1200,800], [1440,900]]) {
+  for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height });
     const nav = page.locator("[data-command-nav]");
     const links = nav.locator(".nav-item");

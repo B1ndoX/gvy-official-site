@@ -2,10 +2,13 @@ import {expect,test} from '@playwright/test';
 
 // Exercise real WebGL under X11/Mesa on the Linux runner. Headless SwiftShader
 // stalls on its own framebuffer readback even without a game pixel read.
-if (process.platform === 'linux' && process.env.GITHUB_ACTIONS) {
+const mesa = process.platform === 'linux' && process.env.GITHUB_ACTIONS === 'true';
+if (mesa) {
+ // Chromium's Linux software rendering list (entry 3) blocks llvmpipe.
+ // Opt in only for this virtual display and require that exact Mesa driver.
  test.use({channel:'chrome',headless:false,launchOptions:{
-  args:['--ozone-platform=x11','--use-gl=angle','--use-angle=gl'],
-  env:{...process.env,LIBGL_ALWAYS_SOFTWARE:'1'},
+  args:['--ozone-platform=x11','--use-gl=angle','--use-angle=gl','--ignore-gpu-blocklist'],
+  env:{...process.env,LIBGL_ALWAYS_SOFTWARE:'1',GALLIUM_DRIVER:'llvmpipe'},
  }});
 } else if (process.platform === 'darwin' && !process.env.GVY_BROWSER_NAME) {
  test.use({launchOptions:{args:['--use-angle=default']}});
@@ -42,8 +45,9 @@ for(const viewport of [{width:1440,height:1000},{width:390,height:844}]){
      const info=gl?.getExtension('WEBGL_debug_renderer_info');
      return gl?.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER);
     });
-    expect(renderer).toBeTruthy();
     console.log('Ship WebGL renderer',renderer);
+    expect(renderer).toBeTruthy();
+    if(mesa) expect(renderer).toMatch(/llvmpipe/i);
    }
    await expect.poll(()=>game.getByTestId('time').textContent()).not.toBe('00:00');
    await game.getByRole('button',{name:'暂停',exact:true}).click();
