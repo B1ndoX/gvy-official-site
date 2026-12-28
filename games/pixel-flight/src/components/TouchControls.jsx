@@ -4,16 +4,40 @@ const LAYOUT_KEY = 'gvy.flight-replica.touch-layout.v1'
 const EDIT_EVENT = 'gvy-touch-layout-edit'
 const EDGE_MARGIN = 6
 
-function measureButton(button, area) {
+const TOP_CONTROLS = '.flight-hud-toggle, .flight-toolbar, .flight-rank-toggle, .flight-corner-actions'
+
+function measureLayout(controls) {
+  const shell = controls.closest('.flight-shell')
+  const reserved = [...shell.querySelectorAll(TOP_CONTROLS)].flatMap(el => [...el.getClientRects()])
+  return { area: shell.getBoundingClientRect(), reserved }
+}
+
+function fitButton(button, { area, reserved }, desiredX = parseFloat(button.style.getPropertyValue('--flight-touch-x'))) {
   const rect = button.getBoundingClientRect()
   const transform = new DOMMatrixReadOnly(getComputedStyle(button).transform)
   const { m41: x, m42: y } = transform
-  return {
-    x, y,
-    minX: Math.ceil(area.left + EDGE_MARGIN - rect.left + x),
-    maxX: Math.floor(area.right - EDGE_MARGIN - rect.right + x),
-    minY: Math.ceil(area.top + EDGE_MARGIN - rect.top + y),
-    maxY: Math.floor(area.bottom - EDGE_MARGIN - rect.bottom + y),
+  const minX = Math.ceil(area.left + EDGE_MARGIN - rect.left + x)
+  const maxX = Math.floor(area.right - EDGE_MARGIN - rect.right + x)
+  // Use the destination column. Reserving a whole row would push Boost
+  // onto Missile on short screens, even when only the left toolbar is open.
+  const left = rect.left - x + clamp(desiredX, minX, maxX)
+  let top = area.top
+  for (const item of reserved) {
+    if (item.left < left + rect.width && item.right > left) top = Math.max(top, item.bottom)
+  }
+  const maxY = Math.floor(area.bottom - EDGE_MARGIN - rect.bottom + y)
+  const minY = Math.min(maxY, Math.ceil(top + EDGE_MARGIN - rect.top + y))
+  button.style.setProperty('--flight-touch-min-x', `${minX}px`)
+  button.style.setProperty('--flight-touch-max-x', `${maxX}px`)
+  button.style.setProperty('--flight-touch-min-y', `${minY}px`)
+  button.style.setProperty('--flight-touch-max-y', `${maxY}px`)
+  return { x, y, minX, maxX, minY, maxY }
+}
+
+function fitControls(controls, desiredX) {
+  const layout = measureLayout(controls)
+  for (const button of controls.querySelectorAll('[data-flight-layout-key]')) {
+    fitButton(button, layout, desiredX)
   }
 }
 
@@ -36,7 +60,7 @@ function readLayout() {
   } catch { return {} }
 }
 
-export default function TouchControls({ disabled, armed, ammo, boosting, shooting, onDirection, onBoostDown, onBoostUp, onGunDown, onGunUp, onMissile, onView, onLoop }) {
+export default function TouchControls({ disabled, armed, showHint, ammo, boosting, shooting, onDirection, onBoostDown, onBoostUp, onGunDown, onGunUp, onMissile, onView, onLoop }) {
   const consoleRef = useRef(null)
   const dpad = useRef(null)
   const pointer = useRef(null)
@@ -60,29 +84,19 @@ export default function TouchControls({ disabled, armed, ammo, boosting, shootin
   useLayoutEffect(() => {
     const controls = consoleRef.current
     const shell = controls.closest('.flight-shell')
-    const buttons = [...controls.querySelectorAll('[data-flight-layout-key]')]
     // Clamp only what is drawn. Keep the saved position for when the player
     // returns to the window size at which they placed the button.
-    const fit = () => {
-      const area = shell.getBoundingClientRect()
-      for (const button of buttons) {
-        const { minX, maxX, minY, maxY } = measureButton(button, area)
-        button.style.setProperty('--flight-touch-min-x', `${minX}px`)
-        button.style.setProperty('--flight-touch-max-x', `${maxX}px`)
-        button.style.setProperty('--flight-touch-min-y', `${minY}px`)
-        button.style.setProperty('--flight-touch-max-y', `${maxY}px`)
-      }
-    }
+    const fit = () => fitControls(controls)
     fit()
     const observer = new ResizeObserver(fit)
     observer.observe(shell)
     observer.observe(controls)
-    for (const button of buttons) observer.observe(button)
+    for (const element of shell.querySelectorAll(`[data-flight-layout-key], ${TOP_CONTROLS}`)) observer.observe(element)
     return () => {
       observer.disconnect()
       clearDrag(drag)
     }
-  }, [armed])
+  }, [armed, showHint])
   const move = e => {
     if (pointer.current !== e.pointerId || disabled) return
     e.stopPropagation()
@@ -115,8 +129,7 @@ export default function TouchControls({ disabled, armed, ammo, boosting, shootin
     e.stopPropagation(); e.preventDefault()
     if (e.button !== 0 || drag.current) return
     const button = e.currentTarget
-    const area = button.closest('.flight-shell').getBoundingClientRect()
-    const { x, y } = measureButton(button, area)
+    const { x, y } = fitButton(button, measureLayout(consoleRef.current))
     button.setPointerCapture(e.pointerId)
     drag.current = { id, button, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, x, y }
   }
@@ -124,9 +137,9 @@ export default function TouchControls({ disabled, armed, ammo, boosting, shootin
     e.stopPropagation()
     const current = drag.current
     if (!current || current.pointerId !== e.pointerId) return
-    const area = current.button.closest('.flight-shell').getBoundingClientRect()
-    const { minX, maxX, minY, maxY } = measureButton(current.button, area)
-    const x = clamp(Math.round(current.x + e.clientX - current.startX), minX, maxX)
+    const desiredX = Math.round(current.x + e.clientX - current.startX)
+    const { minX, maxX, minY, maxY } = fitButton(current.button, measureLayout(consoleRef.current), desiredX)
+    const x = clamp(desiredX, minX, maxX)
     const y = clamp(Math.round(current.y + e.clientY - current.startY), minY, maxY)
     setOffsets(all => ({ ...all, [current.id]: [x, y] }))
   }
@@ -153,7 +166,7 @@ export default function TouchControls({ disabled, armed, ammo, boosting, shootin
   return <div ref={consoleRef} className="flight-touch-console" role="group" aria-label="掌机触控" data-editing={String(editing)} onPointerDown={stop} onPointerMove={stop} onPointerUp={stop}>
     {editing && <div className="flight-touch-editor" role="status">
       <span>拖动按钮调整位置</span>
-      <button type="button" {...instant(() => { clearDrag(drag); setOffsets({}) })}>重置</button>
+      <button type="button" {...instant(() => { clearDrag(drag); fitControls(consoleRef.current, 0); setOffsets({}) })}>重置</button>
       <button type="button" {...instant(() => { clearDrag(drag); setEditing(false) })}>完成</button>
     </div>}
     <div ref={dpad} className="flight-dpad" role="group" aria-label="十字方向键" {...spring('dpad')} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onContextMenu={e => e.preventDefault()}>

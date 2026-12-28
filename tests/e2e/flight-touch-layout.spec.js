@@ -64,6 +64,16 @@ test('a saved touch layout is reachable after changing orientation and returns t
   await expect.poll(async () => (await pos()).height).toBeLessThan(portrait.height);
   await expect.poll(async () => (await pos()).top).toBeGreaterThanOrEqual(5);
   expect((await pos()).bottom).toBeGreaterThanOrEqual(5);
+  const toggle = game.locator('.flight-hud-toggle');
+  const clearOf = async control => {
+    const [pad, tools] = await Promise.all([dpad.boundingBox(), control.boundingBox()]);
+    if (!pad || !tools) return false;
+    return pad.y >= tools.y + tools.height;
+  };
+  await expect.poll(() => clearOf(toggle)).toBe(true);
+  await toggle.tap();
+  await expect.poll(() => clearOf(game.locator('.flight-toolbar'))).toBe(true);
+  await toggle.tap();
   const right = game.getByRole('button', { name: '方向右', exact: true });
   await sendTouch('touchStart', await center(right));
   await expect(right).toHaveAttribute('aria-pressed', 'true');
@@ -77,7 +87,7 @@ test('a saved touch layout is reachable after changing orientation and returns t
   await expect.poll(pos).toEqual(portrait);
 });
 
-test('the editor stays usable when a virtual key is dragged onto Done', async ({ page, browserName }) => {
+test('dragging onto Done keeps the editor and landscape flight tools usable', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Uses native Chromium touch input.');
   const game = await openFlight(page);
   const sendTouch = await openEditor(page, game);
@@ -90,15 +100,45 @@ test('the editor stays usable when a virtual key is dragged onto Done', async ({
   await expect.poll(async () => Math.abs((await center(boost)).y - target.y)).toBeLessThan(2);
   await finishEditor(game, sendTouch);
   await expect(boost).toHaveAttribute('aria-pressed', 'false');
+  const portrait = await center(boost);
+  const help = game.getByRole('button', { name: '操作说明', exact: true });
+  const tutorial = game.getByRole('button', { name: '飞行教学', exact: true });
+  for (const [width, height] of [[568, 320], [500, 280], [780, 300], [667, 375]]) {
+    await page.setViewportSize({ width, height });
+    await expect(game.locator('.flight-hud-toggle')).toBeVisible();
+    await expect.poll(async () => {
+      const [key, info, lesson, missile] = await Promise.all(
+        [boost, help, tutorial, game.locator('.flight-face-b')].map(el => el.boundingBox()),
+      );
+      if (!key || !info || !lesson || !missile) return false;
+      return key.y >= Math.max(info.y + info.height, lesson.y + lesson.height) &&
+        key.y + key.height <= missile.y;
+    }, `no overlap at ${width}`).toBe(true);
+    await sendTouch('touchStart', await center(boost));
+    await expect(boost).toHaveAttribute('aria-pressed', 'true');
+    await sendTouch('touchEnd');
+    await expect(boost).toHaveAttribute('aria-pressed', 'false');
+    if (width === 568) {
+      await help.tap();
+      await game.getByRole('button', { name: '关闭操作说明', exact: true }).tap();
+      await tutorial.tap();
+      await game.getByRole('button', { name: '结束教学', exact: true }).tap();
+    }
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => center(boost)).toEqual(portrait);
 });
 
 test('short landscape views keep touch controls inside the visible game frame', async ({ page, browserName }) => {
   const game = await openFlight(page);
-  for (const [width, height] of [[568, 320], [720, 360], [780, 300], [844, 390]]) {
+  for (const [width, height] of [[568, 320], [480, 280], [375, 320], [720, 360], [780, 300], [844, 390]]) {
     await page.setViewportSize({ width, height });
     await expect.poll(() => game.locator('.flight-shell').evaluate(shell => {
       if (innerWidth < innerHeight || shell.clientHeight > innerHeight) return false;
-      const buttons = [...shell.querySelectorAll('.flight-touch-console button')];
+      const boost = shell.querySelector('.flight-touch-boost').getBoundingClientRect();
+      const missile = shell.querySelector('.flight-face-b').getBoundingClientRect();
+      if (boost.bottom > missile.top) return false;
+      const buttons = [...shell.querySelectorAll('.flight-touch-console button, .flight-corner-actions button, .flight-hud-toggle')];
       return buttons.length > 0 && buttons.every(button => {
         const r = button.getBoundingClientRect();
         return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight &&

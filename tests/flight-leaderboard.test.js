@@ -42,19 +42,34 @@ function mockStorage({ hideKeys = false } = {}) {
   };
 }
 
-test("parallel submissions survive, retry is idempotent and ties use the earlier score", async () => {
+test("parallel submissions survive, retry is idempotent and ties use the earlier score", async t => {
   const kv = mockStorage();
   const valid = Array.from({ length: 32 }, (_, index) => sortie(index + 1, index % 8 + 1, achievedAt + index));
   const responses = await Promise.all(valid.map(score => handleFlightLeaderboard(post(score), kv)));
   for (const response of responses) assert.equal(response.status, 200);
+  const reads = t.mock.method(kv, "get").mock;
   await handleFlightLeaderboard(post(valid[7]), kv);
   assert.equal(kv.storage.size, 32);
+  assert.equal(reads.callCount(), 10);
+  reads.resetCalls();
   const result = await handleFlightLeaderboard(new Request(url), kv);
+  assert.equal(reads.callCount(), 10);
   assert.equal(result.headers.get("cache-control"), "no-store");
   const { scores, verification } = await result.json();
   const expected = valid.sort((a, b) => b.kills - a.kills || a.achievedAt - b.achievedAt).slice(0, 10);
   assert.deepEqual(scores, expected);
   assert.equal(verification, "player-submitted");
+});
+
+test("invalid and mismatched records are skipped when filling the top ten", async () => {
+  const kv = mockStorage();
+  const entries = Array.from({ length: 12 }, (_, index) => sortie(index + 1, 12 - index));
+  await Promise.all(entries.map(score => handleFlightLeaderboard(post(score), kv)));
+  const [first, second] = [...kv.storage.keys()].sort();
+  kv.storage.set(first, "{}");
+  kv.storage.set(second, JSON.stringify(entries[0]));
+  const result = await handleFlightLeaderboard(new Request(url), kv);
+  assert.deepEqual((await result.json()).scores, entries.slice(2));
 });
 
 test("pagination collects unique sorties even if earlier pages include updated scores", async () => {

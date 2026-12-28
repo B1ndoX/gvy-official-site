@@ -134,6 +134,7 @@ button { -webkit-tap-highlight-color: transparent; }
 
 @media (max-width: 479px) {
   .flight-toolbar .flight-rank-toggle { position: absolute; top: calc(100% + 10px); left: 0; background: #0b2033d9; border: 1px solid #a5d9f366; }
+  .flight-shell[data-hud] .flight-rank-toggle { left: 40%; }
 }
 
 @media (max-width: 600px) {
@@ -161,15 +162,15 @@ button { -webkit-tap-highlight-color: transparent; }
   .flight-controls-touch { display: flex; }
 }
 
-@media (max-width: 350px) {
+@media (max-width: 350px), (orientation: landscape) and (max-width: 430px) {
   .flight-corner-full { display:none; }
   .flight-corner-short { display:inline; }
   .flight-shell { --flight-hint-space: 54px; }
   .flight-toolbar { left: max(8px, env(safe-area-inset-left)); }
   .flight-toolbar button { width: 32px; }
   .flight-toolbar .flight-virtual-toggle { width:72px; }
-  .flight-stage > div > div:has(>button[aria-controls="fj-intel"]) { right:10px!important; }
-  .flight-stage > div > div:has(>button[aria-controls="fj-intel"]) > button { font-size:10px; padding-inline:6px; }
+  .flight-corner-actions { right:10px!important; }
+  .flight-corner-actions > button { font-size:10px; padding-inline:6px; }
 }
 
 .flight-shell[data-virtual-keys="true"] .flight-controls-keyboard { display:none; }
@@ -217,7 +218,9 @@ button { -webkit-tap-highlight-color: transparent; }
 .flight-face span { margin-top:1px; font-size:10px; }
 .flight-face small { font-size:9px; color:#b9d2e6; margin-top:2px; }
 .flight-face-a { left:0; bottom:0; }
-.flight-face-b { right:0; bottom:38px; }
+/* Flatten the two action keys before shrinking their hit areas. Reserve the
+   top tools (58), Boost and its gap (40), the key (56) and bottom gap (12). */
+.flight-face-b { right:0; bottom:clamp(0px, 100dvh - var(--flight-hint-space) - max(12px, env(safe-area-inset-bottom)) - 166px, 38px); }
 .flight-touch-system { pointer-events:auto; position:absolute; display:flex; gap:8px; left:50%; bottom:0; translate:-50% 0; }
 .flight-touch-system button { min-width:48px; height:26px; padding:4px 8px; border:1.5px solid #a5d9f3ba; border-radius:16px; background:#102738d4; font-size:10px; line-height:1; }
 @media(max-width:350px) { .flight-dpad { left:10px; width:96px; height:96px; } .flight-dpad button { padding:7px; } .flight-dpad button svg { width:17px; height:17px; } .flight-touch-actions { right:10px; width:106px; height:135px; } .flight-face { width:50px; height:50px; } .flight-touch-system { gap:6px; } .flight-touch-system button { min-width:35px; padding:4px; font-size:9px; } }

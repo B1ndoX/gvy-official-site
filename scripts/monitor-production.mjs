@@ -152,6 +152,27 @@ async function checkDomainRegistration() {
   });
 }
 
+async function readSyncRecord(path, accept, label) {
+  return withRetry(label, async () => {
+    const response = await fetchResponse(`https://api.github.com/repos/B1ndoX/gvy-official-site/${path}`, {
+      headers: { Accept: accept,
+        ...(process.env.GH_TOKEN ? { Authorization: `Bearer ${process.env.GH_TOKEN}` } : {}) },
+    });
+    assert.equal(response.status, 200, `${label} unavailable`);
+    return response.json();
+  });
+}
+
+async function checkMemberSync() {
+  // Retry each GitHub read independently. A recorded failure remains an incident.
+  const status = await readSyncRecord("contents/config/rsi-members-status.json?ref=automation%2Frsi-members-state",
+    "application/vnd.github.raw+json", "RSI sync health record");
+  assertSyncHealth(status);
+  const workflow = await readSyncRecord("actions/workflows/rsi-members.yml",
+    "application/vnd.github+json", "RSI workflow");
+  assert.equal(workflow.state, "active", "weekly RSI workflow is disabled");
+}
+
 const requiredChecks = [
   ["www homepage", () => checkPage({ url: "https://www.gvyvoyagers.vip/", marker: "星远舰队", requireSecurityHeaders: true })],
   ["apex homepage", () => checkPage({ url: "https://gvyvoyagers.vip/", marker: "星远舰队", requireSecurityHeaders: true })],
@@ -162,20 +183,7 @@ const requiredChecks = [
   ...["www.gvyvoyagers.vip", "gvyvoyagers.vip"]
     .map((host) => [`${host} TLS`, () => checkCertificate(host)]),
   ["domain registration", checkDomainRegistration],
-  ["weekly RSI member sync", () => withRetry("RSI member sync health", async () => {
-    const response = await fetchResponse("https://api.github.com/repos/B1ndoX/gvy-official-site/contents/config/rsi-members-status.json?ref=automation%2Frsi-members-state", {
-      headers: { Accept: "application/vnd.github.raw+json",
-        ...(process.env.GH_TOKEN ? { Authorization: `Bearer ${process.env.GH_TOKEN}` } : {}) },
-    });
-    assert.equal(response.status, 200, "RSI sync health record unavailable");
-    assertSyncHealth(await response.json());
-    const workflow = await fetchResponse("https://api.github.com/repos/B1ndoX/gvy-official-site/actions/workflows/rsi-members.yml", {
-      headers: { Accept: "application/vnd.github+json",
-        ...(process.env.GH_TOKEN ? { Authorization: `Bearer ${process.env.GH_TOKEN}` } : {}) },
-    });
-    assert.equal(workflow.status, 200, "RSI workflow unavailable");
-    assert.equal((await workflow.json()).state, "active", "weekly RSI workflow is disabled");
-  })],
+  ["weekly RSI member sync", checkMemberSync],
 ];
 
 // Child services are independently maintained and may be under maintenance while the

@@ -160,6 +160,33 @@ test("production monitor entry points start with only the workflow's sparse chec
   }
 });
 
+test("member monitoring retries interrupted reads without retrying a reported failure", () => {
+  for (const success of [false, true]) {
+    const result = spawnSync(process.execPath, ["--input-type=module", "-e", `
+      import tls from "node:tls";
+      tls.connect = () => { throw new Error("offline"); };
+      globalThis.setTimeout = queueMicrotask;
+      let workflowReads = 0;
+      globalThis.fetch = async url => {
+        if (new URL(url).hostname !== "api.github.com") throw new Error("offline");
+        if (url.includes("rsi-members-status.json")) {
+          console.log("read status");
+          return Response.json({ schemaVersion: 1, success: ${success}, memberCount: 32,
+            publishedCommit: "a".repeat(40), checkedAt: new Date().toISOString() });
+        }
+        console.log("read workflow");
+        if (++workflowReads === 1) throw new Error("interrupted");
+        return Response.json({ state: "disabled_manually" });
+      };
+      await import("./scripts/monitor-production.mjs");
+    `], { cwd: root, env: {}, encoding: "utf8", timeout: 10000 });
+    assert.match(result.stderr, /Production monitor FAILED: weekly RSI member sync/);
+    assert.match(result.stderr, success ? /weekly RSI workflow is disabled/ : /last RSI member sync failed/);
+    assert.equal(result.stdout.match(/read status/g)?.length, 1);
+    assert.equal(result.stdout.match(/read workflow/g)?.length ?? 0, success ? 2 : 0);
+  }
+});
+
 test("scheduled production monitoring covers live pages, media and expiry alerts", () => {
   assert.match(packageJson.scripts["monitor:production"], /monitor-production\.mjs/);
   assert.match(monitorWorkflow, /cron:\s*"17 \*\/6 \* \* \*"/);

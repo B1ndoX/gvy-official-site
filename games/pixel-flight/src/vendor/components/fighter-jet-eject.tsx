@@ -803,7 +803,7 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
       , showHint && (
         _jsxs(_Fragment, { children: [
           _jsxs('div', {
-            className: "absolute flex gap-1.5"  ,
+            className: "flight-corner-actions absolute flex gap-1.5"  ,
             style: { right: 'max(16px, env(safe-area-inset-right))', top: 'max(16px, env(safe-area-inset-top))' },
             onPointerDown: mine,
             onPointerMove: mine,
@@ -1023,7 +1023,7 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
       )
       , buttons && _jsx(TouchControls, {
         disabled: paused || intel,
-        armed: params.weapons, ammo, boosting, shooting,
+        armed: params.weapons, showHint, ammo, boosting, shooting,
         onDirection: touchDirection,
         onBoostDown: boostOn, onBoostUp: boostOff,
         onGunDown: gunOn, onGunUp: gunOff,
