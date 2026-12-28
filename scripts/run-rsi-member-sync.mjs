@@ -4,7 +4,7 @@ import { promisify } from "node:util";
 import { mkdtemp, rm, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { syncMembers, validateRosterAssets, ROSTER_PATH, hash } from "./lib/rsi-members.mjs";
+import { syncMembers, validateRosterAssets, ROSTER_PATH, hash, RsiSourceUnavailable } from "./lib/rsi-members.mjs";
 import { verifiedStatusReports, assertPublished } from "./lib/rsi-sync-release.mjs";
 
 // Only the trusted scheduled/manual main workflow may publish generated data.
@@ -95,9 +95,15 @@ try {
   }
   status.success = true;
 } catch (failure) {
-  error = failure;
   status.error = failure.message.slice(0, 1000);
-  console.error(`RSI sync failed: ${status.error}`);
+  if (failure instanceof RsiSourceUnavailable && status.rosterSha256) {
+    // The source read precedes all writes. Keep success=false in the weekly record.
+    status.outcome = "retained";
+    console.log(`RSI unavailable; retained ${status.memberCount} members. ${status.error}`);
+  } else {
+    error = failure;
+    console.error(`RSI sync failed: ${status.error}`);
+  }
 } finally {
   // A real status commit on an internal branch keeps public-repo scheduled runs
   // active after 60 days without main changes. It never publishes production.

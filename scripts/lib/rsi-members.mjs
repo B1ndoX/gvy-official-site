@@ -18,15 +18,8 @@ export function decodeRoster(source) {
   return JSON.parse(source.slice(PREFIX.length, -2));
 }
 
-// Production Monitor reads only the weekly status record, without release tooling.
-export function assertSyncHealth(status, now = Date.now()) {
-  assert.equal(status.schemaVersion, 1);
-  assert.equal(status.success, true, "last RSI member sync failed; inspect its run");
-  const age = now - Date.parse(status.checkedAt);
-  assert.ok(Number.isFinite(age) && age >= -300000 && age < 10 * 86400000, "weekly RSI sync is stale (>10 days)");
-  assert.match(status.publishedCommit, /^[a-f0-9]{40}$/);
-  assert.ok(Number.isInteger(status.memberCount) && status.memberCount > 0);
-}
+// Only the weekly runner may keep a verified baseline when RSI cannot be reached.
+export class RsiSourceUnavailable extends Error {}
 
 function text(value) {
   const named = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " " };
@@ -86,7 +79,8 @@ export function parseMemberCards(html) {
   }
   return { members, redacted, cardCount: members.length + redacted };
 }
-async function bodyBounded(response, max) {
+async function bodyBounded(response, stage) {
+  const max = 2_000_000;
   const length = Number(response.headers.get("content-length"));
   if (!Number.isSafeInteger(length) || length < 0 || length > max) {
     await response.body?.cancel();
@@ -94,11 +88,16 @@ async function bodyBounded(response, max) {
   }
   const chunks = [];
   let size = 0;
-  for await (const chunk of response.body) {
-    size += chunk.length;
-    if (size > max) throw new Error("response too large");
-    chunks.push(chunk);
+  try {
+    for await (const chunk of response.body) {
+      size += chunk.length;
+      if (size > max) break;
+      chunks.push(chunk);
+    }
+  } catch (cause) {
+    throw new RsiSourceUnavailable(`RSI ${stage} response interrupted`, { cause });
   }
+  if (size > max) throw new Error("response too large");
   return Buffer.concat(chunks);
 }
 async function request(url, init, fetchImpl, stage) {
@@ -111,12 +110,12 @@ async function request(url, init, fetchImpl, stage) {
         headers: { "User-Agent": "GVY-Member-Sync/1.0 (+https://www.gvyvoyagers.vip/)", ...init.headers } });
     } catch (error) {
       if (attempt < 2) continue;
-      throw new Error(`RSI ${stage} request failed`, { cause: error });
+      throw new RsiSourceUnavailable(`RSI ${stage} request failed`, { cause: error });
     }
     if (response.status === 200 || (conditional && response.status === 304)) return response;
     await response.body?.cancel();
     if (response.status < 500 || response.headers.has("retry-after") || attempt >= 2) {
-      throw new Error(`RSI ${stage} HTTP ${response.status}`);
+      throw new RsiSourceUnavailable(`RSI ${stage} HTTP ${response.status}`);
     }
   }
 }
@@ -131,9 +130,9 @@ export async function fetchMembers(fetchImpl = fetch) {
     const type = response.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase();
     if (type !== "application/json") {
       await response.body?.cancel();
-      throw new Error(`RSI page ${page} unexpected content-type`);
+      throw new RsiSourceUnavailable(`RSI page ${page} unexpected content-type`);
     }
-    const { success, code, data } = JSON.parse((await bodyBounded(response, 2_000_000)).toString("utf8"));
+    const { success, code, data } = JSON.parse((await bodyBounded(response, `page ${page}`)).toString("utf8"));
     assert.ok((success === 1 || success === true) && code === "OK" && typeof data?.html === "string", "invalid member response");
     total ??= data.totalrows;
     assert.ok(Number.isInteger(total) && total > 0 && total <= 1000, "missing/invalid member total");
@@ -182,7 +181,7 @@ export async function syncMembers({ root, fetchImpl = fetch, now = new Date() })
         ...(!old.etag && old.lastModified ? { "If-Modified-Since": old.lastModified } : {}),
       } : {} }, fetchImpl, "avatar");
       assert.ok(response.status !== 304 || cached, "304 without a valid local avatar");
-      const bytes = response.status === 304 ? cached : await bodyBounded(response, 2_000_000);
+      const bytes = response.status === 304 ? cached : await bodyBounded(response, "avatar");
       const ext = imageType(bytes);
       const sha256 = hash(bytes);
       const path = `assets/member-avatars/${sha256}.${ext}`;
