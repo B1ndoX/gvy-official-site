@@ -1,9 +1,10 @@
 import test from "node:test";
+import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, writeFile, mkdir, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { syncMembers, fetchMembers, hash, decodeRoster, ROSTER_PATH, validateRosterAssets, assertSyncHealth } from "../scripts/lib/rsi-members.mjs";
+import { syncMembers, fetchMembers, hash, decodeRoster, ROSTER_PATH, validateRosterAssets } from "../scripts/lib/rsi-members.mjs";
 import { assertReadyToPromote, verifiedStatusReports, assertPublished, REQUIRED_CHECKS } from "../scripts/lib/rsi-sync-release.mjs";
 
 const png = Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000b49444154789c636000020000050001a5f645400000000049454e44ae426082", "hex");
@@ -205,15 +206,63 @@ test("protected-branch result reports reference the actual exact-SHA successful 
   const otherRun = gate(); otherRun.checks[0].check_suite.id = 999; assert.throws(() => verifiedStatusReports(otherRun));
 });
 
-test("weekly health flags failed, missing, future and stale records", () => {
-  const now = Date.parse("2026-10-20T12:00:00Z");
-  const status = { schemaVersion: 1, success: true, checkedAt: new Date(now).toISOString(), publishedCommit: base, memberCount: 32 };
-  assertSyncHealth(status, now);
-  assert.throws(() => assertSyncHealth({ ...status, success: false }, now));
-  assert.throws(() => assertSyncHealth({ ...status, checkedAt: "" }, now));
-  assert.throws(() => assertSyncHealth({ ...status, checkedAt: new Date(now - 11 * 86400000).toISOString() }, now));
-  assert.throws(() => assertSyncHealth({ ...status, checkedAt: new Date(now + 86400000).toISOString() }, now));
-});
+test("weekly source refusal records the retained snapshot quietly, but local and state failures stay fatal", () => temporary(async root => {
+  await syncMembers({ root, fetchImpl: source(initial) });
+  const before = await snapshot(root);
+  const entry = new URL("../scripts/run-rsi-member-sync.mjs", import.meta.url);
+  for (const scenario of ["page", "avatar", "interrupted", "status-write", "bad-base"]) {
+    if (scenario === "bad-base") await writeFile(resolve(root, ROSTER_PATH), "broken");
+    // Exercise the actual runner. Only the fixture is writable and real child processes are forbidden.
+    const run = spawnSync(process.execPath, ["--permission", "--allow-fs-read=*", "--allow-fs-write=" + root,
+      "--input-type=module", "-e", `
+      import child from "node:child_process";
+      import { syncBuiltinESMExports } from "node:module";
+      import { readFileSync } from "node:fs";
+      child.execFile = (cmd, args, opts, done) => {
+        console.log("command", cmd, args[0]);
+        if (args[0] === "hash-object") console.log("record", JSON.stringify(JSON.parse(readFileSync(args.at(-1)))));
+        if (args[0] === "push") {
+          console.log("target", args.at(-1));
+          if (process.env.SCENARIO === "status-write") return done(new Error("cannot write status"));
+        }
+        done(null, { stdout: ["status", "ls-remote"].includes(args[0]) ? "" : "${base}" });
+      };
+      syncBuiltinESMExports();
+      globalThis.fetch = async url => {
+        console.log("source request");
+        if (process.env.SCENARIO === "interrupted") return new Response(new ReadableStream({
+          start(controller) { controller.error(new TypeError("connection reset")); }
+        }), { headers: { "Content-Type": "application/json" } });
+        if (process.env.SCENARIO === "avatar" && url === "${membersEndpoint}") return Response.json(${JSON.stringify(page(initial))});
+        return new Response("denied", {status: process.env.SCENARIO === "avatar" ? 429 : 403});
+      };
+      await import("${entry.href}");
+    `], { cwd: root, env: { TMPDIR: root, SCENARIO: scenario, GITHUB_ACTIONS: "true", GITHUB_REF: "refs/heads/main",
+      GITHUB_REPOSITORY: "B1ndoX/gvy-official-site", GITHUB_SERVER_URL: "https://github.com",
+      GITHUB_RUN_ID: "123", GITHUB_RUN_ATTEMPT: "1" }, encoding: "utf8", timeout: 10000 });
+    const record = JSON.parse(run.stdout.match(/^record (.+)$/m)?.[1] ?? "null");
+    assert.ok(record, run.stderr);
+    assert.equal(record.success, false);
+    assert.equal(record.publishedCommit, base);
+    assert.equal(record.memberCount, scenario === "bad-base" ? undefined : initial.length);
+    assert.equal(record.rosterSha256, scenario === "bad-base" ? undefined : before["/" + ROSTER_PATH]);
+    assert.match(run.stdout, /target [a-f0-9]+:refs\/heads\/automation\/rsi-members-state/);
+    assert.doesNotMatch(run.stdout, /command gh|command git switch|target .*:refs\/heads\/main/);
+    if (scenario !== "bad-base") {
+      const expected = { avatar: /avatar HTTP 429/, interrupted: /page 1 response interrupted/ };
+      assert.match(record.error, expected[scenario] ?? /page 1 HTTP 403/);
+      assert.deepEqual(await snapshot(root), before);
+    } else assert.doesNotMatch(run.stdout, /source request/);
+    if (scenario === "status-write" || scenario === "bad-base") {
+      assert.equal(run.status, 1);
+      assert.match(run.stderr, scenario === "status-write" ? /cannot write status/ : /invalid roster envelope/);
+    } else {
+      assert.equal(run.status, 0, run.stderr);
+      assert.equal(record.outcome, "retained");
+      assert.doesNotMatch(run.stderr + run.stdout, /::warning|::error/);
+    }
+  }
+}));
 
 test("public deployment verification checks exact bytes on both ordinary roots and content-addressed avatars", () => temporary(async (root) => {
   await mkdir(resolve(root, "dist/assets/js"), { recursive: true });

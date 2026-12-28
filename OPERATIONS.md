@@ -126,9 +126,9 @@ node scripts/preview-server.mjs --port 8001
 
 TLS不足21天进入观察，不足14天仍未换证才算主站事故。蓝图/维科洛是独立观察项，其维护故障不计作官网主站事故。域名、监控和续签阈值以现有脚本为准。
 
-Production Monitor 只从成员数据模块读取同步状态校验，不依赖发布流程或相册工具。修改巡检入口、导入关系或稀疏检出清单时，运行 `node --test tests/durability-contract.test.js` 验证三个入口能在清单内启动。修复合入后在新 main 发起一次 Production Monitor，旧运行的重试仍使用旧提交。
+Production Monitor 不查询成员、周检状态或周检工作流。修改巡检入口、导入关系或稀疏检出清单时，运行 `node --test tests/durability-contract.test.js tests/rsi-members.test.js tests/monitor-certificate-policy.test.js` 验证启动及告警边界。合入后在新 main 发起一次 Production Monitor，旧运行的重试仍使用旧提交。不要为核对告警触发成员同步。
 
-连续故障维护同一个GitHub Issue，恢复沿原流程关闭；有限重试耗尽才判断持续事故。成员更新完整性、白名单和status适配机制见架构文档；周检状态失败或超过10天未成功由原监控处理，不增另一套定时任务。
+官网连续故障维护同一个 GitHub Issue，恢复沿原流程关闭。成员同步失败、过期或停用均不触发官网事故。按需查看周检日志和 `automation/rsi-members-state` 分支的 `config/rsi-members-status.json`，不另设提醒。周检任务正常结束也可能只保留了旧名单，是否完成同步以记录的 `success` 为准。
 
 月度计划检查工作流是否启用、证书/域名、依赖审计、404/备案/外链和备份恢复。只有计划明确要求的完整回归才执行全套；审计结果不是自动升级授权。
 
@@ -141,7 +141,7 @@ Production Monitor 只从成员数据模块读取同步状态校验，不依赖�
 | 首屏二次换片 | 同步bootstrap与原控制器是否共用选择结果 |
 | 相册误开灯箱或拖动残留 | 原手势阈值、方向锁与统一结束路由 |
 | 视频卡住 | 查 `playback-metrics.json` 的 `firstWait`、丢帧、Range、Cache-Control、EO-Cache-Status 和媒体白名单。计时阶段不录屏或保存 DOM 快照，保留失败截图、事件跟踪和零再缓冲要求。不要降低清晰度或预载整片。 |
-| 成员同步失败 | 先按 `page N` 或 `avatar` 区分 HTTP 失败阶段。遇到 403、429 或明确要求延后时停止本轮，保留有效快照。对照周检状态记录与主线提交，确认原任务成功后再关闭故障。 |
+| 成员未更新 | 按 `page N` 或 `avatar` 定位阶段。遇到 403、429 或明确要求延后时停止本轮。若记录为 `retained`，沿用已验证的旧名单，不手动重试。若基线、数据完整性、状态写入或发布校验失败，检查原任务的具体错误。 |
 | 时钟不可用 | 实际JSON请求/CSP、有效缓存和设备时间；不填默认epoch |
 | 舰船停船/抖动/不射击 | 单一导航/接触/火控链的定点重现，检查控制冲突而非继续叠补丁 |
 

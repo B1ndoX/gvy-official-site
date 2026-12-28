@@ -160,30 +160,38 @@ test("production monitor entry points start with only the workflow's sparse chec
   }
 });
 
-test("member monitoring retries interrupted reads without retrying a reported failure", () => {
-  for (const success of [false, true]) {
+test("production incidents depend on the site, never the weekly member source or its status", () => {
+  for (const outage of [false, true]) {
     const result = spawnSync(process.execPath, ["--input-type=module", "-e", `
       import tls from "node:tls";
-      tls.connect = () => { throw new Error("offline"); };
-      globalThis.setTimeout = queueMicrotask;
-      let workflowReads = 0;
-      globalThis.fetch = async url => {
-        if (new URL(url).hostname !== "api.github.com") throw new Error("offline");
-        if (url.includes("rsi-members-status.json")) {
-          console.log("read status");
-          return Response.json({ schemaVersion: 1, success: ${success}, memberCount: 32,
-            publishedCommit: "a".repeat(40), checkedAt: new Date().toISOString() });
+      import { EventEmitter } from "node:events";
+      const expiry = new Date(Date.now() + 365 * 86400000).toISOString();
+      tls.connect = () => {
+        const socket = new EventEmitter();
+        queueMicrotask(() => socket.emit("secureConnect"));
+        return Object.assign(socket, { setTimeout() {}, end() {}, getPeerCertificate: () => ({valid_to: expiry}) });
+      };
+      globalThis.fetch = async input => {
+        const url = new URL(input);
+        if (url.hostname === "data.iana.org") return Response.json({services: [[["vip"], ["https://rdap.test/"]]]});
+        if (url.hostname === "rdap.test") return Response.json({events: [{eventAction: "expiration", eventDate: expiry}]});
+        if (!/^(www\\.|lantu\\.|wikelo\\.)?gvyvoyagers\\.vip$/.test(url.hostname)) {
+          console.log("unexpected dependency", url.hostname);
+          return Response.json({schemaVersion: 1, success: false, error: "RSI page 1 HTTP 403", checkedAt: "2020-01-01"});
         }
-        console.log("read workflow");
-        if (++workflowReads === 1) throw new Error("interrupted");
-        return Response.json({ state: "disabled_manually" });
+        if (url.protocol === "http:") return Response.redirect("https://" + url.host, 308);
+        const headers = {server: "EdgeOne", "content-type": "text/html", "strict-transport-security": "max-age=15552000",
+          "content-security-policy": "default-src 'self'", "permissions-policy": "camera=()"};
+        if (url.pathname !== "/") return new Response('ROUTE NOT FOUND / 404 <meta name="robots" content="noindex, nofollow">', {status: 404, headers});
+        return new Response("星远舰队 星际公民蓝图查询 GVY 维科洛交易查询", {
+          status: ${outage} && url.hostname === "www.gvyvoyagers.vip" ? 503 : 200, headers });
       };
       await import("./scripts/monitor-production.mjs");
-    `], { cwd: root, env: {}, encoding: "utf8", timeout: 10000 });
-    assert.match(result.stderr, /Production monitor FAILED: weekly RSI member sync/);
-    assert.match(result.stderr, success ? /weekly RSI workflow is disabled/ : /last RSI member sync failed/);
-    assert.equal(result.stdout.match(/read status/g)?.length, 1);
-    assert.equal(result.stdout.match(/read workflow/g)?.length ?? 0, success ? 2 : 0);
+    `], { cwd: root, env: { GITHUB_ACTIONS: "true", GVY_MONITOR_ATTEMPTS: "1" }, encoding: "utf8", timeout: 10000 });
+    assert.doesNotMatch(result.stdout + result.stderr, /unexpected dependency|RSI|::warning/);
+    assert.equal(result.status, outage ? 1 : 0, result.stderr);
+    if (outage) assert.match(result.stderr, /Production monitor FAILED: www homepage/);
+    else assert.match(result.stdout, /Production monitor passed/);
   }
 });
 
