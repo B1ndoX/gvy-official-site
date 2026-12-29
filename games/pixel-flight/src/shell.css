@@ -18,6 +18,21 @@ button { -webkit-tap-highlight-color: transparent; }
 /* Keep the original tally below the new tools; the scene and its canvas stay full size. */
 .flight-stage > div > p[aria-live="polite"] { top: max(64px, calc(env(safe-area-inset-top) + 52px)) !important; }
 .flight-stage > div > p:not([aria-live]) { bottom: calc(max(16px, env(safe-area-inset-bottom)) + var(--flight-hint-space)) !important; }
+/* The lesson shares its top row with the tools only when both fit. */
+.flight-lesson {
+  top: calc(max(12px, env(safe-area-inset-top)) + 50px);
+  width: min(25rem, 100% - 2rem);
+}
+/* Leave 496px for the expanded touch toolbar plus a 16px gap on either side. */
+@media (min-width: calc(1024px + 25rem)) {
+  .flight-lesson { top: max(16px, env(safe-area-inset-top)); }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .flight-shell[data-virtual-keys="true"] .flight-lesson { width: clamp(16rem, 100% - 18rem, 25rem); }
+  .flight-lesson { padding-block: 6px; }
+  .flight-lesson p { min-height: 0; margin-top: 5px; }
+  .flight-lesson p:empty { display: none; }
+}
 .flight-toolbar { position: absolute; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); z-index: 70; display: flex; gap: 2px; padding: 3px; border: 1px solid var(--flight-edge); border-radius: 8px; background: rgba(9, 20, 38, .7); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
 .flight-toolbar button { display: flex; align-items: center; justify-content: center; gap: 6px; width: 64px; height: 32px; padding: 3px; border: 0; border-radius: 5px; background: transparent; color: #dce9f9; font-size: 11px; line-height: 1; cursor: pointer; touch-action: manipulation; }
 .flight-toolbar svg { width: 16px; height: 16px; flex: none; }
@@ -135,12 +150,12 @@ button { -webkit-tap-highlight-color: transparent; }
 @media (max-width: 479px) {
   .flight-toolbar .flight-rank-toggle { position: absolute; top: calc(100% + 10px); left: 0; background: #0b2033d9; border: 1px solid #a5d9f366; }
   .flight-shell[data-hud] .flight-rank-toggle { left: 40%; }
+  .flight-shell:not([data-hud="hidden"]) .flight-lesson { top: calc(max(12px, env(safe-area-inset-top)) + 90px); }
 }
 
 @media (max-width: 600px) {
   .flight-shell { --flight-hint-space: 48px; }
   .flight-controls-keyboard, .flight-controls-touch { gap: 2px 8px; }
-  .flight-stage > div > div[role="status"] { top: calc(max(12px, env(safe-area-inset-top)) + 52px) !important; }
   .flight-settings { top: auto; bottom: 0; left: 0; width: 100%; max-width: none; max-height: min(70dvh, 660px); border-radius: 17px 17px 0 0; border-bottom: 0; box-sizing: border-box; padding-bottom: env(safe-area-inset-bottom); animation: flight-drawer-in .2s ease-out; }
   .flight-settings::before { content: ""; flex: none; align-self: center; width: 34px; height: 3px; margin: 9px 0 -5px; border-radius: 3px; background: #607994; }
   .flight-settings-header { padding-top: 15px; }

@@ -2,6 +2,49 @@ import { expect, test } from '@playwright/test';
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
+test('virtual controls in flight settings match the active layout and survive a reload', async ({ page }) => {
+  await page.goto('/games/pixel-flight/index.html');
+  const settings = page.getByRole('button', { name: '设置', exact: true });
+  const choice = page.getByRole('group', { name: '虚拟按键' });
+  await expect(page.locator('.flight-dpad')).toBeVisible();
+  await settings.tap();
+  await expect(choice.getByText('开启')).toHaveAttribute('aria-pressed', 'true');
+  await choice.getByText('关闭').tap();
+  await expect(choice.getByText('关闭')).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(page.locator('.flight-virtual-toggle')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.flight-dpad')).toBeHidden();
+});
+
+test('tablet flight lessons use touch hints even with the virtual keys folded', async ({ page }) => {
+  await page.setViewportSize({width: 1024, height: 768});
+  await page.goto('/games/pixel-flight/index.html');
+  await expect(page.locator('.flight-dpad')).toBeHidden();
+  await page.getByRole('button', { name: '飞行教学' }).tap();
+  await expect(page.getByRole('status')).toContainText('拖动');
+  await page.getByRole('button', { name: '结束教学' }).tap();
+  await expect(page.locator('.flight-dpad')).toBeHidden();
+});
+
+test('the lesson card clears the leaderboard and flight buttons in both orientations', async ({ page }) => {
+  await page.goto('/games/pixel-flight/index.html');
+  await page.getByRole('button', { name: '飞行教学' }).tap();
+  const lesson = page.getByRole('status');
+  for (const [width, height] of [[390, 844], [568, 320], [844, 390], [1366, 1024], [1440, 1024]]) {
+    await page.setViewportSize({width, height});
+    if (width === 1366) await page.getByRole('button', { name: '显示界面按钮' }).tap();
+    if (width >= 1366) await expect(page.getByRole('button', { name: '排行榜' })).toBeVisible();
+    await expect(lesson).toBeVisible();
+    await expect.poll(() => lesson.evaluate(card => {
+      const r = card.getBoundingClientRect();
+      return [...document.querySelectorAll('.flight-toolbar button, .flight-touch-console button, .flight-corner-actions button')].filter(button => {
+        const b = button.getBoundingClientRect();
+        return b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top;
+      }).map(button => button.className);
+    })).toEqual([]);
+  }
+});
+
 async function openFlight(page) {
   await page.goto('/?open=games#fleet-games');
   await page.locator('[data-game-select="flight"]').tap();

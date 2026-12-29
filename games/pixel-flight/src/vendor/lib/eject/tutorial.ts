@@ -44,11 +44,18 @@ const STEPS = [
 
 
 /** the words of a step, for whatever is flying the jet (stick: down climbs and up dives, like a flight stick) */
-export function lessonWords(id, flyer, stick, view, bindings = DEFAULT_BINDINGS) {
+export function lessonWords(id, flyer, stick, view, bindings = DEFAULT_BINDINGS, buttons = true) {
   const pad = flyer === 'ps' || flyer === 'pad'
   const ps = flyer === 'ps'
   const touch = flyer === 'touch'
   const overhead = view === 'top'
+  const gestures = touch && !buttons
+  const altitudeControl = climb => {
+    const up = climb !== stick
+    if (!gestures) return `按住方向键“${up ? '上' : '下'}”。`
+    if (overhead) return `请先开启虚拟按键，再按住方向键“${up ? '上' : '下'}”。`
+    return `将手指拖到飞机${up ? '上方' : '下方'}并保持。`
+  }
   const key = id => bindingLabel(bindings, id)
   const climbKey = key(stick ? 'down' : 'up')
   const diveKey = key(stick ? 'up' : 'down')
@@ -58,7 +65,7 @@ export function lessonWords(id, flyer, stick, view, bindings = DEFAULT_BINDINGS)
     case 'turn':
       return {
         title: '转向',
-        how: pad ? '左右移动左摇杆。' : touch ? '按住十字方向键左 / 右，也可斜向操纵。' : `移动鼠标转向，或按住 ${key('left')} / ${key('right')}。`,
+        how: pad ? '左右移动左摇杆。' : gestures ? '左右拖动画面转向。' : touch ? '按住十字方向键左 / 右，也可斜向操纵。' : `移动鼠标转向，或按住 ${key('left')} / ${key('right')}。`,
       }
     case 'climb':
       return {
@@ -66,7 +73,7 @@ export function lessonWords(id, flyer, stick, view, bindings = DEFAULT_BINDINGS)
         how: pad
           ? stick ? '向后拉摇杆。' : '向前推摇杆。'
           : touch
-            ? stick ? '按住方向键“下”。' : '按住方向键“上”。'
+            ? altitudeControl(true)
             : overhead ? `按住 ${climbKey}；俯视模式下鼠标只控制转向。` : `将鼠标移到飞机${stick ? '下方' : '上方'}，或按住 ${climbKey}。`,
       }
     case 'dive':
@@ -76,7 +83,7 @@ export function lessonWords(id, flyer, stick, view, bindings = DEFAULT_BINDINGS)
           (pad
             ? stick ? '向前推摇杆。' : '向后拉摇杆。'
             : touch
-              ? stick ? '按住方向键“上”。' : '按住方向键“下”。'
+              ? altitudeControl(false)
               : overhead ? `按住 ${diveKey}。` : `将鼠标移到飞机${stick ? '上方' : '下方'}，或按住 ${diveKey}。`) + ' 接近地面前及时改平。',
       }
     case 'thrust':
@@ -99,7 +106,7 @@ export function lessonWords(id, flyer, stick, view, bindings = DEFAULT_BINDINGS)
         how: `开启推进并持续最大俯冲，直到翻转一周。先预留足够高度。${touch ? '' : `也可用 ${pad ? (ps ? 'R1' : 'RB') : key('frontflip')} 自动完成。`}`,
       }
     case 'cannon':
-      return { title: '机炮', how: `${pad ? `按住 ${ps ? '□' : 'X'}` : touch ? '按住 A“机炮”' : `按住鼠标左键或 ${key('fire')}`}开火。命中五次可击落敌机。` }
+      return { title: '机炮', how: `${pad ? `按住 ${ps ? '□' : 'X'}` : gestures ? '长按画面' : touch ? '按住 A“机炮”' : `按住鼠标左键或 ${key('fire')}`}开火。命中五次可击落敌机。` }
     case 'lock':
       return { title: '锁定目标', how: '训练靶机已出现在前方侧面。转向并将它保持在正前方，直到瞄准框变红。' }
     case 'missile':
@@ -109,7 +116,7 @@ export function lessonWords(id, flyer, stick, view, bindings = DEFAULT_BINDINGS)
     case 'counter':
       return { title: '三连反击', how: `再次闪避后立即${missileWith}，一次发射三枚反击导弹。` }
     case 'eject':
-      return { title: '弹射救援', how: pad ? `松开 ${ps ? 'R2' : 'RT'}，持续俯冲撞地，体验弹射救援。` : touch ? `松开“推进”，按住方向键“${stick ? '上' : '下'}”俯冲撞地。` : `松开 ${key('boost')}，再按住 ${diveKey} 俯冲撞地，体验弹射救援。` }
+      return { title: '弹射救援', how: pad ? `松开 ${ps ? 'R2' : 'RT'}，${stick ? '前推' : '后拉'}左摇杆，持续俯冲撞地。` : touch ? `松开“推进”，按住方向键“${stick ? '上' : '下'}”俯冲撞地。` : `松开 ${key('boost')}，再按住 ${diveKey} 俯冲撞地，体验弹射救援。` }
   }
 }
 
