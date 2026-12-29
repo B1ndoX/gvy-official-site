@@ -307,7 +307,7 @@ export default function App() {
     {settingsOpen && <GameSettings
       sections={SECTIONS} values={visibleValues} bindings={bindings}
       labelFor={control => LABELS[control.prop] || control.label}
-      renderSetting={control => <Setting key={control.prop} control={control} value={values[control.prop]} onChange={next => change(control.prop, next)} />}
+      renderSetting={control => <Setting key={control.prop} control={control} value={visibleValues[control.prop]} onChange={next => change(control.prop, next)} />}
       capturing={capturing} bindingMessage={bindingMessage}
       onCapture={next => { setCapturing(next); setBindingMessage(next ? '请按下新按键，Esc 取消。' : '') }}
       onResetKeys={() => { setBindings(cleanBindings(DEFAULT_BINDINGS)); setCapturing(null); setBindingMessage('已恢复默认键位。') }}

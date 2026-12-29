@@ -35,6 +35,7 @@ const KEYS = Object.keys(DEFAULT_PARAMS)
 
 
 const padKind = (id) => (/054c|dualsense|dualshock|playstation/i.test(id) ? 'ps' : 'pad')
+const defaultInput = () => window.matchMedia?.('(pointer: coarse)').matches ? 'touch' : 'pointer'
 
 // Intel: what does what, for whatever is flying the jet, in three short lists.
 
@@ -70,7 +71,7 @@ const lessonsFor = (input, o) => {
     ['前筋斗', '保持最大俯冲，同时持续推进；需预留高度'],
     ['自动筋斗', pad ? (ps ? 'L1 向后 · R1 向前' : 'LB 向后 · RB 向前') : touch ? '点击“筋斗”' : `${key('backflip')} 向后 · ${key('frontflip')} 向前`],
   ]
-  if (o.crash) tricks.push(['弹射', touch ? '松开“推进”，持续按俯冲方向键撞地' : `松开 ${key('boost')}，持续按 ${key(o.stick ? 'up' : 'down')} 俯冲撞地`])
+  if (o.crash) tricks.push(['弹射', lessonWords('eject', input, o.stick, o.view, o.bindings).how])
   const fight = [
     ['机炮', pad ? (ps ? '按住 □' : '按住 X') : touch ? '按住 A“机炮”，可同时操作方向键' : `按住鼠标左键或 ${key('fire')}`],
     ['锁定', '持续将敌机保持在前方，直到瞄准框变红'],
@@ -111,14 +112,19 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
   wakeRef.current = wake
   // true where the graphics card cannot draw the smooth flames: they are drawn in pixels instead
   const [noFire, setNoFire] = useState(false)
-  // true on a phone or tablet: its main pointer is a finger, or a finger has touched the scene
-  const [fingerScreen, setFingerScreen] = useState(false)
-  useEffect(() => {
-    if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) setFingerScreen(true)
-  }, [])
-  const buttons = touchControls === 'on' || (touchControls === 'auto' && fingerScreen)
-  const buttonsRef = useRef(buttons)
-  buttonsRef.current = buttons
+  // Lessons follow the active input, independently of whether touch buttons are visible.
+  const [flyer, setFlyer] = useState(defaultInput)
+  const activeInput = useRef(flyer)
+  const controller = useRef('ps')
+  const padBusyRef = useRef(false)
+  const selectInput = kind => {
+    if (kind === activeInput.current) return
+    if (kind === 'ps' || kind === 'pad') controller.current = kind
+    else if (padBusyRef.current) return
+    activeInput.current = kind
+    setFlyer(kind)
+  }
+  const buttons = touchControls === 'on' || (touchControls === 'auto' && flyer === 'touch')
   const [boosting, setBoosting] = useState(false)
   const [shooting, setShooting] = useState(false) // the on-screen Gun button is held
   const [kills, setKills] = useState(0) // enemies shot down
@@ -133,18 +139,6 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
   const evadesRef = useRef(0)
   const countersRef = useRef(0)
   const noteN = useRef(0)
-  // which kind of game controller is flying the jet right now ('' while it is the pointer, keys or fingers)
-  const padInputRef = useRef('')
-  const [padInput, setPadInput] = useState('')
-  const padBusyRef = useRef(false) // true while its stick or trigger is being held
-  // the pointer, a finger or a key takes over from the controller: the tutorial's words go back to theirs
-  const padLetGo = () => {
-    if (!padInputRef.current || padBusyRef.current) return
-    padInputRef.current = ''
-    setPadInput('')
-  }
-  const padLetGoRef = useRef(padLetGo)
-  padLetGoRef.current = padLetGo
   const heldRef = useRef(new Set()) // the flying keys held down (and the Boost button)
   const sendKeysRef = useRef(() => {})
   // the finger that is steering: which one, when and where it came down, and whether it has moved since
@@ -182,7 +176,7 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
     intelRef.current = open
     setIntel(open)
     if (open) {
-      setLessonFor(padInputRef.current || (buttonsRef.current ? 'touch' : 'pointer'))
+      setLessonFor(activeInput.current)
       // (nothing is left held down behind it)
       triggersRef.current.mouse = false
       triggersRef.current.touch = false
@@ -198,13 +192,12 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
   // The tutorial: a training flight through everything the jet does, a step at a time (see tutorial.ts).
   const tutorialRef = useRef(null)
   const [step, setStep] = useState(null) // the step it is on (null: not running)
-  const flyerNow = () => padInputRef.current || (buttonsRef.current ? 'touch' : 'pointer')
   const runTutorial = (run) => {
     const t = tutorialRef.current
     if (!t || run === t.on) return
     if (run) {
       openIntelRef.current(false)
-      t.setFlyer(flyerNow())
+      t.setFlyer(activeInput.current)
       t.start({ armed: paramsRef.current.weapons, crash: paramsRef.current.crash })
     } else t.stop()
     wrapRef.current?.focus({ preventScroll: true }) // Return gameplay keys to the scene after clicking UI.
@@ -244,6 +237,7 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
     document.addEventListener('visibilitychange', onHide)
     // For touch and pen, activation arrives on release, including on virtual controls.
     const onTouchActivation = event => {
+      if (event.pointerType === 'touch') selectInput('touch')
       if (event.pointerType !== 'mouse') wakeRef.current()
     }
     document.addEventListener('pointerup', onTouchActivation, true)
@@ -310,11 +304,6 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
     // the thrusters as hard as it is squeezed, Triangle changes the view. A controller sends no
     // events when it moves: it is read every frame.
     const pad = { turn: 0, climb: 0, thrust: 0, roll: false, gun: false, missile: false, view: false, back: false, fwd: false, menu: false, train: false, skip: false, off: false }
-    const padTakes = (kind) => {
-      if (padInputRef.current === kind) return
-      padInputRef.current = kind
-      setPadInput(kind)
-    }
     const readPad = () => {
       if (pad.off || !navigator.getGamepads) return
       let gp = null
@@ -360,7 +349,7 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
         menu = button(9) > 0.5 // Options: intel
         train = button(8) > 0.5 // Create: the tutorial, begun or ended
         skip = button(11) > 0.5 // the right stick, pressed in: on to its next step
-        if (turn || climb || thrust || roll || gun || missile || view || back || fwd || menu || train || skip) padTakes(padKind(g.id))
+        if (turn || climb || thrust || roll || gun || missile || view || back || fwd || menu || train || skip) selectInput(padKind(g.id))
         if (roll || gun || missile || view || back || fwd || menu || train || skip) wakeRef.current()
       }
       if (menu && !pad.menu) openIntelRef.current(!intelRef.current)
@@ -398,10 +387,10 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
       // (sent every frame while the stick is held, so a nudge of the mouse cannot take the jet away)
       if (changed || turn !== 0 || climb !== 0) sendKeys()
     }
-    const onPadOn = (e) => padTakes(padKind(e.gamepad.id))
+    const onPadOn = (e) => selectInput(padKind(e.gamepad.id))
     const onPadOff = () => {
       padBusyRef.current = false
-      padLetGoRef.current()
+      selectInput(defaultInput())
     }
     window.addEventListener('gamepadconnected', onPadOn)
     window.addEventListener('gamepaddisconnected', onPadOff)
@@ -418,7 +407,7 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
         const flight = scene.did
         trackSortie(flight.downed, rankingRef.current.ranked && !inTutorial, flight.out)
         if (tutor.on) {
-          tutor.setFlyer(padInputRef.current || (buttonsRef.current ? 'touch' : 'pointer'))
+          tutor.setFlyer(activeInput.current)
           tutor.tick(dt)
         }
       }
@@ -498,8 +487,8 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
         return
       }
       if (typing(e)) return
+      if (action) selectInput('pointer')
       wakeRef.current()
-      padLetGoRef.current()
       const plain = !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey
       if (action === 'intel' && plain) {
         openIntelRef.current(true)
@@ -557,6 +546,7 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
       pad.climb = 0
       pad.thrust = 0
       pad.gun = false
+      padBusyRef.current = false
       clearTimeout(steerRef.current?.timer)
       steerRef.current = null
       scene.setKeys(0, 0, false, 0)
@@ -725,7 +715,7 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
         if (e.target !== wrapRef.current && e.target !== canvasRef.current) return
         e.preventDefault()
         wake()
-        padLetGo()
+        selectInput('pointer')
         if (e.button === 0) fire(true)
         else if (e.button === 2) sceneRef.current?.missile()
         wrapRef.current?.focus({ preventScroll: true })
@@ -739,7 +729,7 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
           if (!s || s.id !== e.pointerId) return
           if (Math.hypot(e.clientX - s.x, e.clientY - s.y) > 12) s.moved = true
         }
-        padLetGo()
+        selectInput(byFinger(e) ? 'touch' : 'pointer')
         const [x, y] = toScene(e)
         sceneRef.current?.pointerMove(x, y)
       },
@@ -750,11 +740,10 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
           openIntel(false)
           return
         }
-        padLetGo()
+        selectInput(byFinger(e) ? 'touch' : 'pointer')
         const [x, y] = toScene(e)
         if (byFinger(e)) {
           e.preventDefault() // Suppress compatibility mouse clicks after touch gestures.
-          if (!fingerScreen) setFingerScreen(true)
           if (steerRef.current) return // one finger steers; a second one is for the buttons
           const s = { id: e.pointerId, t: performance.now(), x: e.clientX, y: e.clientY, moved: false, firing: false, timer: null }
           steerRef.current = s
@@ -800,7 +789,7 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
         children: [_jsx('kbd', { children: bindingLabel(bindings, 'view') }), _jsxs('span', { children: [_jsx('strong', { children: '切换视角' }), _jsx('small', { children: '第一人称 · 第三人称 · 俯视' })] })],
       })
       /* top right: the tutorial (a training flight) and intel (the list of controls) */
-      , showHint && (
+      , (showHint || intel || step) && (
         _jsxs(_Fragment, { children: [
           _jsxs('div', {
             className: "flight-corner-actions absolute flex gap-1.5"  ,
@@ -844,9 +833,9 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
               onContextMenu: mine,
  children: [
               _jsxs('div', { className: "flex items-center justify-between gap-3"   , children: [
-                _jsx('div', { className: "flex gap-1" , role: "tablist", 'aria-label': "Controls for" , children:
-                  ([['pointer', '键鼠'], [lessonFor === 'pad' ? 'pad' : 'ps', '手柄'], ['touch', '触控']] ).map(([k, label]) => {
-                    const on = k === lessonFor || (k === 'ps' && lessonFor === 'pad')
+                _jsx('div', { className: "flex gap-1" , role: "tablist", 'aria-label': "操控方式" , children:
+                  ([['pointer', '键鼠'], [controller.current, '手柄'], ['touch', '触控']] ).map(([k, label]) => {
+                    const on = k === lessonFor
                     return (
                       _jsx('button', {
 
@@ -863,7 +852,7 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
                 })
                 , _jsx('span', { className: "uppercase tracking-[0.14em] text-white/50"  , children: "已暂停"})
               ]})
-              , lessonsFor(lessonFor, { bindings, stick: params.invertY, crash: params.crash, armed: params.weapons, hunted: params.weapons && params.foeFire && params.enemies > 0, ammo: params.ammo, missiles: params.missiles, reload: params.reload }).map((l) => (
+              , lessonsFor(lessonFor, { bindings, view: params.view, stick: params.invertY, crash: params.crash, armed: params.weapons, hunted: params.weapons && params.foeFire && params.enemies > 0, ammo: params.ammo, missiles: params.missiles, reload: params.reload }).map((l) => (
                 _jsxs('div', { className: "mt-3", children: [
                   _jsx('p', { className: "uppercase tracking-[0.18em] text-white/50"  , children: l.title})
                   , _jsx('dl', { className: "mt-1.5 grid grid-cols-[7.5rem_1fr] gap-x-3 gap-y-1.5"    , children:
@@ -878,7 +867,7 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
               ))
               , _jsx('p', { className: "mt-3 text-white/50" , children:
                 lessonFor === 'ps' || lessonFor === 'pad'
-                  ? `按 Options 开关说明，按 ${lessonFor === 'ps' ? 'Create' : 'View'} 开始教学。`
+                  ? `按 ${lessonFor === 'ps' ? 'Options' : 'Menu'} 开关说明，按 ${lessonFor === 'ps' ? 'Create' : 'View'} 开始教学。`
                   : lessonFor === 'touch'
                     ? '轻点外侧关闭说明，点击飞行教学开始练习。'
                     : `按 ${bindingLabel(bindings, 'intel')} 开关说明，按 ${bindingLabel(bindings, 'tutorial')} 开始教学。`
@@ -889,17 +878,18 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
       )
       /* the tutorial's step: what to do now, and how far through it things are */
       , step && (() => {
-        const flyer = padInput || (buttons ? 'touch' : 'pointer')
         const ended = step.phase === 'end'
         const ticked = step.phase === 'done'
         const words = ended
           ? { title: '教学完成', how: '全部练习已完成，可随时打开操作说明回顾。祝你飞行顺利！' }
-          : lessonWords(step.id, flyer, params.invertY, step.view, bindings)
+          : lessonWords(step.id, flyer, params.invertY, step.view, bindings, buttons)
+        const touchHint = flyer === 'touch' && !buttons && !ended && !ticked
+          ? '在左上角工具栏开启“虚拟按键”即可使用全部按钮。' : ''
         return (
           _jsxs('div', {
             role: "status",
             'aria-live': "polite",
-            className: "pointer-events-none absolute left-1/2 top-[calc(max(16px,env(safe-area-inset-top))_+_2.5rem)] w-[min(25rem,calc(100%-2rem))] -translate-x-1/2 rounded-[4px] bg-[#0b1a33]/80 px-3 pb-3 pt-2.5 font-mono text-[11px] leading-snug text-white/90 min-[940px]:top-[max(16px,env(safe-area-inset-top))]"               ,
+            className: "flight-lesson pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-[4px] bg-[#0b1a33]/80 px-3 pb-3 pt-2.5 font-mono text-[11px] leading-snug text-white/90",
  children: [
             _jsxs('div', { className: "flex items-center justify-between gap-3 uppercase leading-none tracking-[0.16em] text-white/55"       , children: [
               _jsx('span', { children:
@@ -928,7 +918,7 @@ export default function FighterJetEject({ pixelSize = 0, showHint = true, touchC
             ]})
             /* (room for two lines, and for the hint, so the card keeps its size from step to step) */
             , _jsx('p', { className: "mt-2 min-h-[2.75em] text-white/90"  , children: words.how})
-            , _jsx('p', { className: "mt-1 min-h-[1.4em]" , style: { color: '#ffd27a' }, children: step.hint})
+            , _jsx('p', { className: "mt-1 min-h-[1.4em]" , style: { color: '#ffd27a' }, children: step.hint || touchHint})
             , _jsx('div', { className: "mt-1.5 flex gap-[3px]"  , 'aria-hidden': "true", children:
               Array.from({ length: step.count }, (_, i) => (
                 _jsx('span', { className: "relative block h-[4px] flex-1 overflow-hidden bg-white/20"     , children:
